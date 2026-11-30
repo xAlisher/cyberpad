@@ -1,0 +1,93 @@
+# CyberPad dashboard
+
+A small app that runs on your own computer and shows what your UREVO CyberPad walking pad sends over Bluetooth, live, in a browser tab.
+
+- **Read-only.** It only listens. It never starts, stops or changes speed or incline. A test checks the code for this.
+- **Local only.** No cloud, no account, no telemetry. The page opens only on this computer (`127.0.0.1`).
+
+## Start
+
+```
+./run.sh
+```
+
+The first start sets things up, which takes about a minute. After that the dashboard opens at **http://127.0.0.1:8642/**.
+Leave the terminal window open while you use it. Press **Ctrl+C** in that window to stop it.
+
+For a narrow side window, just drag the browser window to about 360 px wide. The layout adapts.
+
+## Install (once)
+
+You need:
+- Linux with Bluetooth turned on. The Bluetooth service ("BlueZ") comes with most desktop Linux.
+- Python 3.10 or newer, which most Linux systems already have.
+
+That's all. `run.sh` installs everything else into a private folder (`.venv`) inside this project.
+
+## What you'll see
+
+| Area | What it shows |
+|---|---|
+| Graphs (top) | **Day**: one bar per hour for distance and average incline (while walking). Use ‹ › to step through days. Hover or tap a bar to see distance, walking minutes, incline and average heart rate for that hour. **14 days**: distance per day; click a day to see its hours. |
+| Top right | **♥ WHOOP** lights up when your heart-rate strap is connected. The pad's connection: *Looking for the pad* → *Connecting* → **Connected**. It shows *Pad asleep · waiting* when the pad turns off, and reconnects by itself when it wakes up. |
+| Big tiles | Speed, time, distance, calories, steps. Pace is marked **calculated** because the app works it out from speed; the pad doesn't send it. Steps are marked **pad extra** because they come from a UREVO-specific addition, not the standard. Incline (and any other field) gets a tile once it is above zero. |
+| Small note | Fields the pad sends but that have only ever been 0, such as heart rate without a chest strap. |
+| Today | Today's totals and a list of walks, with average and max heart rate when the WHOOP was connected. Walks are saved in `data/sessions.sqlite`. |
+| Events | Pad events such as "Started by user", training status changes, connects and disconnects. |
+| Device | Manufacturer, model, firmware, speed and incline range, and the feature list the pad advertises. |
+| Raw | Click to open. Every Bluetooth characteristic with its latest raw bytes, including UREVO's own channels. |
+
+## What the pad exposes
+
+Measured on a URTM051 with firmware V90.08.15.
+
+**Live:** speed (0.1 km/h steps), distance (10 m steps), calories (total), elapsed time, incline, steps (UREVO extra).
+**Sent, but always 0 so far:** heart rate (would need a heart-rate strap paired to the pad), elevation gain and loss, calories per hour and per minute, ramp angle.
+**Heart rate** comes from the WHOOP (see above), not from the pad.
+**Not sent at all:** pace, average speed, MET, power, remaining time.
+**Static:** speed range 1.0–6.0 km/h, incline range 0–14 % in 1 % steps, heart-rate range 40–240 bpm.
+**UREVO's own channels** (`fee0`, `fff0`, `5833ff01…`): silent when only listened to. They probably answer only after the UREVO app sends them commands, and this app never does.
+
+The full technical findings are in `docs/ble-findings.md`.
+
+## Heart rate from WHOOP
+
+The dashboard reads your heart rate straight from the WHOOP over Bluetooth, read-only. It needs no WHOOP account and nothing goes to the cloud.
+1. In the WHOOP app, turn on **Broadcast Heart Rate**. It's in the device or strap settings.
+2. Start the dashboard. **♥ WHOOP** lights up within about 10 seconds, and a Heart rate tile and graph appear.
+
+- It shows heart rate (once a second) and the strap's battery level, which appears under Device.
+- If the strap is off your wrist or out of range, the tile dims. No made-up value is shown.
+- Any other standard Bluetooth heart-rate strap works the same way. To pick one by address: `./run.sh --hr-address AA:BB:CC:DD:EE:FF`.
+- If you don't want heart rate: `./run.sh --no-hr`
+
+## Problems
+
+**"Looking for the pad…" never changes (device not found)**
+1. Make sure the pad is switched on. It may need a press on the remote to wake up.
+2. **Close the UREVO app on your phone**, or turn off the phone's Bluetooth. The pad accepts only one connection at a time and stops being visible while the phone holds it.
+3. Make sure Bluetooth is on for this computer: `bluetoothctl show` should say `Powered: yes`.
+   If it doesn't, run `bluetoothctl power on`.
+4. Still nothing? Switch the pad off, wait 10 seconds, and switch it on again.
+
+**"Already connected" / it connects and then drops straight away**
+Another app, or an earlier run, still holds the pad. Close the phone app first. Then release the pad from this computer's side:
+
+```
+bluetoothctl disconnect AA:BB:CC:DD:EE:FF
+```
+
+Use your pad's address, which is shown under **Device → Address** on the dashboard. It reconnects by itself within a few seconds.
+
+**Two dashboards / "Port 8642 is used by another program"**
+If CyberPad is already running, `./run.sh` just opens it again. If something else uses that port, start on another one: `./run.sh --port 8643`.
+
+**More than one walking pad nearby**
+Choose yours by address (shown under **Device → Address** on the dashboard): `./run.sh --address AA:BB:CC:DD:EE:FF`
+
+## For later / technical notes
+
+- `./run.sh --replay tests/fixtures/sample-walk.log` replays a recorded walk without the pad, for testing.
+- `.venv/bin/python -m pytest` runs the tests. They cover the FTMS parser (checked against the Bluetooth SIG FTMS spec and its GATT Supplement, using packets captured from this pad), session logging, and the read-only guard.
+- `discovery/discover.py` is the original read-only Bluetooth explorer.
+- Code: `cyberpad/` (Bluetooth link, parser, sessions, server), `web/` (the page).

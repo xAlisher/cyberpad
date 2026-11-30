@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CyberPad</title>
+<script>try{const t=new URLSearchParams(location.search).get("theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">CyberPad <span id="devname" class="muted"></span></div>
+  <div class="conns">
+    <div id="hrconn" class="conn" data-state="off" title="Heart-rate sensor"><span class="dot"></span><span id="hrtext">♥</span></div>
+    <div id="conn" class="conn" data-state="starting"><span class="dot"></span><span id="conntext">Starting…</span></div>
+  </div>
+</header>
+
+<main>
+  <section id="graphs" class="block graphs">
+    <div class="ghead">
+      <div class="daynav" id="g-daynav">
+        <button id="g-prev" aria-label="Previous day">‹</button>
+        <h2 id="g-dayname">Today</h2>
+        <button id="g-next" aria-label="Next day">›</button>
+      </div>
+      <div class="seg" role="group" aria-label="Graph range">
+        <button data-mode="day" aria-pressed="true">Day</button><button data-mode="days" aria-pressed="false">14 days</button>
+      </div>
+    </div>
+    <div id="g-day">
+      <p id="g-daysum" class="gsum"></p>
+      <p id="g-dayempty" class="note" hidden>No walking on this day.</p>
+      <div id="g-daycharts">
+        <div class="grow"><div class="gl">Distance per hour</div><div id="c-hdist" class="chart"></div></div>
+        <div class="grow" id="r-hincl"><div class="gl">Average incline per hour <span>% · while walking</span></div><div id="c-hincl" class="chart"></div></div>
+      </div>
+    </div>
+    <div id="g-days" hidden>
+      <div class="gl">Distance per day</div>
+      <div id="c-days" class="chart"></div>
+    </div>
+  </section>
+
+  <section id="live" class="block">
+    <div id="tiles" class="tiles"></div>
+    <p id="stale" class="note" hidden></p>
+    <p id="zeros" class="note" hidden></p>
+  </section>
+
+  <section class="block">
+    <h2>Today <span id="walks"></span></h2>
+    <div id="today" class="today"></div>
+    <ol id="sessions" class="sessions"></ol>
+  </section>
+
+  <section class="block">
+    <h2>Events</h2>
+    <ol id="events" class="events"></ol>
+  </section>
+
+  <section class="block">
+    <h2>Device</h2>
+    <dl id="info" class="info"></dl>
+    <div id="features"></div>
+  </section>
+
+  <details class="block raw">
+    <summary><h2>Raw</h2> <span class="muted">every characteristic, latest bytes</span></summary>
+    <div id="raw"></div>
+  </details>
+</main>
+
+<footer class="muted">Read-only · local only · nothing is sent to the treadmill</footer>
+<script src="/static/app.js"></script>
+<script src="/static/charts.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+# personal data: walk history, heart rate
+data/
+# raw discovery output contains device serials / Bluetooth addresses of nearby devices
+discovery/raw-*.log
+discovery/console*.log
+discovery/report.md
