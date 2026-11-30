@@ -59,7 +59,7 @@ section > h2 { display: block; }
 
 .today { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 8px; margin-bottom: 10px; }
 .today div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-.today b { display: block; white-space: nowrap; font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.today b { display: block; white-space: nowrap; font-size: clamp(16px, 5.2vw, 21px); font-weight: 600; font-variant-numeric: tabular-nums; }
 .today span { font-size: 11px; color: var(--muted); }
 
 ol { list-style: none; margin: 0; padding: 0; }
@@ -131,3 +131,25 @@ footer { font-size: 11px; text-align: center; padding-top: 8px; }
 .chart .bar.faint { opacity: .55; }
 .chart .tick.strong { fill: var(--text); font-weight: 600; }
 .chart rect.click { cursor: pointer; }
+
+/* ---- journeys ---- */
+.journeys { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+.journeys[hidden] { display: none; }
+.jcard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 14px; min-width: 0; position: relative; overflow: hidden; }
+.jhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.jhead h2 { margin: 0; }
+.jhead .muted { font-size: 12px; font-variant-numeric: tabular-nums; }
+.jwhere { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.jtitle { font-size: 19px; font-weight: 600; line-height: 1.25; margin: 2px 0 10px; overflow-wrap: anywhere; }
+.jtitle .arrow { color: var(--muted); font-weight: 400; }
+.jbar { height: 10px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.jbar > i { display: block; height: 100%; background: var(--series); border-radius: 999px; transition: width .6s ease; }
+.jstat { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.jstat b { font-size: 22px; }
+.jnote { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.jdone { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.jdone span { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.jcard.celebrate { border-color: var(--series); animation: glow 2.4s ease-in-out 3; }
+.jcheer { font-size: 13px; font-weight: 600; color: var(--series); margin-top: 6px; }
+@keyframes glow { 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--series) 35%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .jcard.celebrate { animation: none; } .jbar > i { transition: none; } }

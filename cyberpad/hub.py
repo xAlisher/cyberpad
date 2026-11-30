@@ -4,6 +4,7 @@ import time
 
 from . import ftms
 from .hrm import parse_heart_rate
+from .journeys import Journeys
 
 HR_FRESH_S = 5     # a heart-rate reading older than this is not attached to treadmill samples
 HR_STALE_S = 15    # ... and older than this is shown as not live
@@ -38,6 +39,9 @@ class Hub:
         self.hr_conn = {"state": "off", "device": None, "address": None, "since": time.time()}
         self.hr_info = {}
         self.hr_updated = None
+        self.journeys = Journeys()
+        self._jmark = None          # (today walk number, overall done count) last seen
+        self.just_completed = None  # {"kind", "title", "t"} for a short celebration in the UI
 
     # ---- link callbacks ------------------------------------------------------------
     def set_conn(self, state, **info):
@@ -165,8 +169,28 @@ class Hub:
         if notify:
             self.on_change()
 
+    def _celebrate(self, j):
+        t, o = j.get("today"), j.get("overall")
+        mark = (t["number"] if t else 0, o["done_count"] if o else 0)
+        if self._jmark is not None and mark != self._jmark:
+            if t and mark[0] > self._jmark[0] and t["completed_today"]:
+                w = t["completed_today"][-1]
+                self._announce("walk", f"{w['flag']} {w['from']} → {w['to']} ({w['km']:.1f} km)")
+            if o and mark[1] > self._jmark[1]:
+                done = o["done"][0] if o["done"] else None
+                if done:
+                    self._announce("journey", f"{done.get('emoji', '')} {done['name']} ({done['km']:g} km)")
+        self._jmark = mark
+
+    def _announce(self, kind, title):
+        self.just_completed = {"kind": kind, "title": title, "t": time.time()}
+        self.add_event("journey", ("🎉 Walk complete: " if kind == "walk" else "🏆 Journey complete: ") + title, notify=False)
+
     # ---- output --------------------------------------------------------------------
     def snapshot(self):
+        summ = self.sessions.summary()
+        jstate = self.journeys.state(summ["lifetime"]["distance_m"], summ["today"]["distance_m"])
+        self._celebrate(jstate)
         hr = self.live.get("hr_bpm")
         if hr is not None:
             hr["stale"] = not self.hr_updated or time.time() - self.hr_updated > HR_STALE_S
@@ -181,7 +205,9 @@ class Hub:
             "live_updated": self.live_updated,
             "events": self.events[-50:],
             "raw": sorted(self.raw.values(), key=lambda r: (r.get("service", ""), r.get("short", ""))),
-            "sessions": self.sessions.summary(),
+            "sessions": summ,
+            "journeys": jstate,
+            "just_completed": self.just_completed,
             "now": time.time(),
             "version": getattr(self, "version", ""),
         }

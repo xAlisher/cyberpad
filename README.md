@@ -50,6 +50,16 @@ Measured on a URTM051 with firmware V90.08.15.
 
 The full technical findings are in `docs/ble-findings.md`.
 
+## Journeys (the fun part)
+
+Your walking distance moves you along famous walks and journeys:
+
+- **Today**: real walks between landmarks in cities around the world, starting with Louvre → Eiffel Tower (3.75 km). A walk stays your target until you've covered its distance, even if that takes a few days. Then the next one starts, and extra metres carry over. There are 135 walks in 90+ cities, about 360 km in total, shuffled so the same city never comes twice in a row and nothing repeats for months.
+- **Overall**: your lifetime distance climbs a ladder of 50 famous distances, from a 5 km parkrun and a marathon up through Hadrian's Wall, the Camino Francés and Route 66 to the Great Wall and the Earth's equator.
+- When you finish a walk or a journey, its card lights up for a moment and the event log notes it.
+
+The distances are real. City walks are walking routes on OpenStreetMap paths (worked out once by `tools/build_short_routes.py`). Long journeys use published lengths, and each one has a source link in `cyberpad/journeys_long.json`.
+
 ## Heart rate from WHOOP
 
 The dashboard reads your heart rate straight from the WHOOP over Bluetooth, read-only. It needs no WHOOP account and nothing goes to the cloud.

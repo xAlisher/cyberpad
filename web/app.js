@@ -96,6 +96,47 @@ function renderSessions(s) {
   }).join("") : `<li class="muted">No walks logged yet.</li>`;
 }
 
+const kmStr = (m) => (m >= 1000 ? `${(m / 1000).toFixed(m >= 100000 ? 0 : m >= 10000 ? 1 : 2)} km` : `${Math.round(m)} m`);
+
+function renderJourneys(s) {
+  const j = s.journeys || {};
+  $("journeys").hidden = !j.today && !j.overall;
+  const cheer = s.just_completed && s.now - s.just_completed.t < 90 ? s.just_completed : null;
+
+  const t = j.today;
+  if (t) {
+    const w = t.walk;
+    const done = t.completed_today.map((d) => `<span>✓ ${esc(d.flag)} ${esc(d.to)}</span>`).join("");
+    $("j-today").classList.toggle("celebrate", !!(cheer && cheer.kind === "walk"));
+    $("j-today").innerHTML = `
+      <div class="jhead"><h2>Today</h2><span class="muted">${kmStr(t.today_m)} walked</span></div>
+      ${cheer && cheer.kind === "walk" ? `<div class="jcheer">🎉 You walked ${esc(cheer.title)}</div>` : ""}
+      <div class="jwhere">${esc(w.flag)} ${esc(w.city)} · walk ${t.number}</div>
+      <div class="jtitle">${esc(w.from)} <span class="arrow">→</span> ${esc(w.to)}</div>
+      <div class="jbar" role="progressbar" aria-valuenow="${Math.floor(t.pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${t.pct.toFixed(1)}%"></i></div>
+      <div class="jstat"><span><b>${Math.floor(t.pct)}%</b></span><span class="muted">${kmStr(t.done_m)} of ${kmStr(t.total_m)} · ${kmStr(t.total_m - t.done_m)} to go</span></div>
+      ${done ? `<div class="jdone">${done}</div>` : ""}
+      <div class="jnote">Next: ${esc(t.next.flag)} ${esc(t.next.city)} · ${esc(t.next.from)} → ${esc(t.next.to)}</div>`;
+  }
+
+  const o = j.overall;
+  if (o) {
+    const g = o.journey;
+    const done = o.done.map((d) => `<span>✓ ${esc(d.emoji || "")} ${esc(d.name)}</span>`).join("");
+    const laps = o.laps ? ` · ${o.laps}× done` : "";
+    $("j-overall").classList.toggle("celebrate", !!(cheer && cheer.kind === "journey"));
+    $("j-overall").innerHTML = `
+      <div class="jhead"><h2>Overall</h2><span class="muted">${kmStr(o.lifetime_m)} in total</span></div>
+      ${cheer && cheer.kind === "journey" ? `<div class="jcheer">🏆 You've walked ${esc(cheer.title)}</div>` : ""}
+      <div class="jwhere">${esc(g.emoji || "")} ${esc(g.where || "")} · journey ${o.done_count + 1} of ${o.of}${laps}</div>
+      <div class="jtitle">${esc(g.name)}</div>
+      <div class="jbar" role="progressbar" aria-valuenow="${Math.floor(o.pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100, o.pct).toFixed(2)}%"></i></div>
+      <div class="jstat"><span><b>${o.pct < 10 ? o.pct.toFixed(1) : Math.floor(o.pct)}%</b></span><span class="muted">${kmStr(o.laps ? o.lifetime_m - o.laps * g.km * 1000 : Math.min(o.lifetime_m, g.km * 1000))} of ${kmStr(g.km * 1000)}</span></div>
+      ${g.blurb ? `<div class="jnote">${esc(g.blurb)}</div>` : ""}
+      ${done ? `<div class="jdone">${done}</div>` : ""}`;
+  }
+}
+
 function renderEvents(s) {
   const ev = [...s.events].reverse();
   $("events").innerHTML = ev.length ? ev.map((e) =>
@@ -152,7 +193,7 @@ function render(s) {
   hc.dataset.state = hs;
   hc.title = `Heart rate: ${{ off: "off", scanning: "looking for WHOOP / heart-rate strap", connecting: "connecting", connected: `connected to ${s.hr_conn.device}`, reconnecting: "strap out of range · waiting" }[hs] || hs}`;
   $("hrtext").textContent = hs === "connected" ? "♥ WHOOP" : "♥";
-  renderTiles(s); renderSessions(s); renderEvents(s); renderDevice(s); renderRaw(s);
+  renderTiles(s); renderJourneys(s); renderSessions(s); renderEvents(s); renderDevice(s); renderRaw(s);
 }
 if (location.hash === "#raw") document.querySelector(".raw").open = true;
 document.querySelector(".raw").addEventListener("toggle", () => last && renderRaw(last));

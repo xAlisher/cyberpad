@@ -153,7 +153,9 @@ class SessionLog:
         t = self.db.execute(
             "SELECT COUNT(*), COALESCE(SUM(duration_s),0), COALESCE(SUM(distance_m),0), "
             "COALESCE(SUM(kcal),0), SUM(steps) FROM sessions WHERE start >= ?", (midnight,)).fetchone()
+        life = self.db.execute("SELECT COALESCE(SUM(distance_m),0), COUNT(*) FROM sessions").fetchone()
         return {
+            "lifetime": {"distance_m": life[0], "count": life[1]},
             "today": {"count": t[0], "duration_s": t[1], "distance_m": t[2], "kcal": t[3], "steps": t[4]},
             "list": rows,
             "current_id": self.current["id"] if self.current else None,
