@@ -5,12 +5,14 @@ import asyncio
 import json
 import logging
 import os
+import time
 import webbrowser
 
 from aiohttp import WSMsgType, web
 
 from .ble import HeartRateLink, PadLink, ReplayLink
 from .hub import Hub
+from . import music
 from .sessions import SessionLog
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -72,6 +74,44 @@ def build_app(args) -> web.Application:
     async def daily(request):
         return web.json_response(sessions.daily(int(request.query.get("days", 14))))
 
+    # ---- walking playlists (Navidrome) — nothing here talks to the pad ----
+    nd = music.Navidrome()
+
+    def music_params(q):
+        return (float(q.get("bpm", 0)), float(q.get("tol", 2)), q.get("hd", "1") in ("1", "true", True),
+                str(q.get("genre", "")))
+
+    async def music_genres(request):
+        if not nd.configured:
+            return web.json_response({"configured": False})
+        try:
+            songs = await nd.library()
+        except Exception as e:  # noqa: BLE001
+            return web.json_response({"configured": True, "error": f"Can't reach Navidrome: {e}"})
+        bpm, tol, hd, _ = music_params(request.query)
+        pool = music.candidates(songs, bpm, tol, hd) if bpm else [s for s in songs if s.get("bpm")]
+        return web.json_response({"configured": True, "library": len(songs), "matching": len(pool),
+                                  "genres": music.genre_counts(pool)})
+
+    async def music_playlist(request):
+        body = await request.json()
+        bpm, tol, hd, genre = music_params(body)
+        count = max(1, min(200, int(body.get("count", 20))))
+        if not nd.configured or bpm <= 0:
+            return web.json_response({"error": "Navidrome isn't set up, or no tempo given."}, status=400)
+        try:
+            pool = music.candidates(await nd.library(), bpm, tol, hd, genre)
+            chosen = music.pick(pool, count)
+            if not chosen:
+                return web.json_response({"error": "No tracks match. Try ±2, half/double tempo, or any genre."}, status=404)
+            name = f"Walk {round(bpm)} BPM · {genre or 'Any genre'} · {time.strftime('%-d %b %H:%M')}"
+            pl = await nd.create_playlist(name, [s["id"] for s in chosen])
+        except Exception as e:  # noqa: BLE001
+            return web.json_response({"error": f"Navidrome: {e}"}, status=502)
+        hub.add_event("music", f"♪ Playlist created: {pl['name']} ({len(chosen)} tracks)")
+        return web.json_response({**pl, "matching": len(pool), "tracks": [
+            {k: s.get(k) for k in ("title", "artist", "bpm", "duration")} for s in chosen]})
+
     async def on_startup(app):
         link = ReplayLink(hub, args.replay, args.replay_speed) if args.replay else PadLink(hub, args.address)
         app["tasks"] = [asyncio.create_task(link.run()), asyncio.create_task(broadcaster())]
@@ -99,6 +139,8 @@ def build_app(args) -> web.Application:
     app.router.add_get("/api/series", series)
     app.router.add_get("/api/daily", daily)
     app.router.add_get("/api/hourly", hourly)
+    app.router.add_get("/api/music/genres", music_genres)
+    app.router.add_post("/api/music/playlist", music_playlist)
     app.router.add_static("/static/", WEB)
     app.on_startup.append(on_startup)
     app.on_shutdown.append(on_shutdown)

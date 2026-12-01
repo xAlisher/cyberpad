@@ -46,7 +46,31 @@
     <div id="tiles" class="tiles"></div>
     <p id="stale" class="note" hidden></p>
     <p id="zeros" class="note" hidden></p>
+    <div class="musicbar"><button id="pl-open" type="button" class="btn">♪ Create playlist</button></div>
   </section>
+
+  <dialog id="pl" class="pl" aria-labelledby="pl-title">
+    <form id="pl-form" method="dialog">
+      <h2 id="pl-title">Walking playlist</h2>
+      <p class="pl-sub">Tracks from your Navidrome whose BPM matches your steps.</p>
+      <div id="pl-setup" class="pl-msg" hidden></div>
+      <div id="pl-fields">
+        <label class="pl-row"><span>Tempo <small id="pl-now"></small></span>
+          <span class="pl-num"><input id="pl-bpm" type="number" min="40" max="220" step="1" inputmode="numeric" required> BPM</span></label>
+        <div class="pl-row"><span>Match</span>
+          <span class="seg" id="pl-tol"><button type="button" data-tol="1">± 1 BPM</button><button type="button" data-tol="2">± 2 BPM</button></span></div>
+        <label class="pl-row pl-check"><input id="pl-hd" type="checkbox" checked> <span>Also half &amp; double tempo <small id="pl-hdval"></small></span></label>
+        <label class="pl-row"><span>Genre</span><select id="pl-genre"><option value="">Any genre</option></select></label>
+        <label class="pl-row"><span>Tracks</span><span class="pl-num"><input id="pl-count" type="number" min="1" max="200" step="1" value="20" inputmode="numeric" required></span></label>
+        <p id="pl-match" class="pl-msg"></p>
+      </div>
+      <div id="pl-result" class="pl-result" hidden></div>
+      <div class="pl-actions">
+        <button type="button" id="pl-close" class="btn ghost">Close</button>
+        <button type="submit" id="pl-go" class="btn primary">Create playlist</button>
+      </div>
+    </form>
+  </dialog>
 
   <section id="journeys" class="block journeys" hidden>
     <article id="j-today" class="jcard"></article>
@@ -79,5 +103,6 @@
 <footer class="muted">Read-only · local only · nothing is sent to the treadmill</footer>
 <script src="/static/app.js"></script>
 <script src="/static/charts.js"></script>
+<script src="/static/music.js"></script>
 </body>
 </html>

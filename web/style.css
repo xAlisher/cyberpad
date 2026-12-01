@@ -154,3 +154,30 @@ footer { font-size: 11px; text-align: center; padding-top: 8px; }
 .jcheer { font-size: 13px; font-weight: 600; color: var(--series); margin-top: 6px; }
 @keyframes glow { 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--series) 35%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .jcard.celebrate { animation: none; } .jbar > i { transition: none; } }
+
+/* ---- walking playlist ---- */
+.musicbar { margin-top: 10px; }
+.btn { font: inherit; font-size: 14px; border-radius: 10px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+.btn.ghost { background: transparent; }
+.btn:disabled { opacity: .5; cursor: default; }
+.pl { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 16px; padding: 18px; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+.pl::backdrop { background: rgba(0, 0, 0, .55); }
+.pl h2 { margin: 0; font-size: 18px; }
+.pl-sub { margin: 4px 0 14px; color: var(--muted); font-size: 13px; }
+.pl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.pl-row small { color: var(--muted); font-size: 12px; }
+.pl-check { justify-content: flex-start; }
+.pl input[type=number], .pl select { font: inherit; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.pl input[type=number] { width: 72px; text-align: right; }
+.pl select { max-width: 60%; }
+.pl-num { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.pl .seg button { font-size: 13px; padding: 6px 10px; }
+.pl-msg { color: var(--muted); font-size: 13px; margin: 8px 0 0; min-height: 1.2em; }
+.pl-msg.bad { color: var(--bad); }
+.pl-result { margin-top: 10px; font-size: 13px; }
+.pl-result a { color: var(--accent); }
+.pl-result ol { margin: 8px 0 0; padding-left: 22px; max-height: 220px; overflow: auto; color: var(--muted); }
+.pl-result ol b { color: var(--text); font-weight: 500; }
+.pl-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }

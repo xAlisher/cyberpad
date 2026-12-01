@@ -3,7 +3,7 @@
 A small app that runs on your own computer and shows what your UREVO CyberPad walking pad sends over Bluetooth, live, in a browser tab.
 
 - **Read-only.** It only listens. It never starts, stops or changes speed or incline. A test checks the code for this.
-- **Local only.** No cloud, no account, no telemetry. The page opens only on this computer (`127.0.0.1`).
+- **Local only.** No cloud, no account, no telemetry. The page opens only on this computer (`127.0.0.1`). The one exception is optional: walking playlists talk to your own Navidrome server.
 
 ## Start
 
@@ -60,6 +60,32 @@ Your walking distance moves you along famous walks and journeys:
 - When you finish a walk or a journey, its card lights up for a moment and the event log notes it.
 
 The distances are real. City walks are walking routes on OpenStreetMap paths (worked out once by `tools/build_short_routes.py`). Long journeys use published lengths, and each one has a source link in `cyberpad/journeys_long.json`.
+
+## Walking playlists (Navidrome)
+
+The **♪ Create playlist** button under the tiles makes a playlist on your own
+[Navidrome](https://www.navidrome.org/) server from tracks whose BPM tag matches your steps:
+
+- **Tempo:** filled in with your cadence right now. You can change it.
+- **Match:** ± 1 or ± 2 BPM.
+- **Also half & double tempo** (on by default): at 85 steps/min, a 170 BPM drum & bass track also fits.
+- **Genre:** only genres that have matching tracks are listed, with how many there are. Spellings
+  like "Trip Hop" and "Trip-Hop" count as one.
+- **Tracks:** how many to put in. They're picked at random, with artists spread out and duplicate
+  copies of the same song skipped.
+
+The playlist appears in Navidrome as e.g. "Walk 87 BPM · Trip Hop · 1 Dec 15:20", ready on any player
+connected to it. Tracks without a BPM tag are never picked.
+
+Setup, once: create `~/.config/cyberpad/navidrome.json` (it stays outside the project folder, so the
+password never lands in the repo):
+
+```json
+{"url": "https://your-navidrome:4533", "user": "you", "password": "your password"}
+```
+
+This is the only thing the app sends over the network, and only when you open the dialog or press
+Create. It goes to your own server and never touches the pad.
 
 ## Heart rate from WHOOP
 

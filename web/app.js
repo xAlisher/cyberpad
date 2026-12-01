@@ -184,6 +184,7 @@ function renderRaw(s) {
 
 let last = null, version = null;
 function render(s) {
+  window.cpLatest = s;
   if (s.version && version && s.version !== version) { location.reload(); return; }
   version = version || s.version;
   last = s;
