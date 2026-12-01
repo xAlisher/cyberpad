@@ -1,6 +1,7 @@
 """Central state: turns raw characteristic bytes into the dashboard snapshot."""
 
 import time
+from collections import deque
 
 from . import ftms
 from .hrm import parse_heart_rate
@@ -8,6 +9,8 @@ from .journeys import Journeys
 
 HR_FRESH_S = 5     # a heart-rate reading older than this is not attached to treadmill samples
 HR_STALE_S = 15    # ... and older than this is shown as not live
+CADENCE_WINDOW_S = 30   # steps/min averaged over this much walking time (pad's elapsed clock)
+CADENCE_MIN_S = 10      # ... and shown only once this much is in the window
 from .uuids import CHARACTERISTICS, short
 
 # Labels for live fields; source is 'ftms', 'vendor' or 'calculated'.
@@ -19,6 +22,7 @@ FIELD_LABELS = {
     "energy_per_min_kcal": "Calories / min", "heart_rate_bpm": "Pad heart rate", "met": "MET",
     "elapsed_s": "Time", "remaining_s": "Time left", "force_on_belt_n": "Force on belt",
     "power_w": "Power", "steps": "Steps", "pace_calc": "Pace", "hr_bpm": "Heart rate",
+    "cadence_spm": "Cadence", "music_bpm": "Music",
 }
 
 INFO_CHARS = {"2a29": "manufacturer", "2a24": "model", "2a26": "firmware", "2a28": "software",
@@ -38,6 +42,7 @@ class Hub:
         self.machine_running = None
         self.hr_conn = {"state": "off", "device": None, "address": None, "since": time.time()}
         self.hr_info = {}
+        self._cad = deque()     # (elapsed_s, steps) for the cadence window
         self.hr_updated = None
         self.journeys = Journeys()
         self._jmark = None          # (today walk number, overall done count) last seen
@@ -156,10 +161,34 @@ class Hub:
             self._set("pace_calc", round(3600 / sp), "s/km", "calculated")
         elif sp is not None:
             self.live.pop("pace_calc", None)
+        self._cadence(p["fields"].get("elapsed_s"), ext.get("steps"), sp)
         self.live_updated = time.time()
         merged = dict(p["fields"], **ext)
         merged["hr_bpm"] = self.fresh_hr()
         self.sessions.feed(merged, device=self.conn.get("device") or "")
+
+    def _cadence(self, el, steps, speed):
+        """Steps per minute from the pad's step counter over the last 30 s of walking time.
+        One step per beat, so the same number is the music tempo in BPM."""
+        if el is None or steps is None:
+            return
+        w = self._cad
+        if w and (el < w[-1][0] or steps < w[-1][1]):
+            w.clear()                                   # new walk: counters reset
+        w.append((el, steps))
+        while el - w[0][0] > CADENCE_WINDOW_S:
+            w.popleft()
+        span = el - w[0][0]
+        if not speed or span < CADENCE_MIN_S:
+            if not speed:
+                w.clear()
+            self.live.pop("cadence_spm", None)
+            self.live.pop("music_bpm", None)
+            return
+        spm = round((steps - w[0][1]) * 60 / span)
+        self._set("cadence_spm", spm, "steps/min", "calculated")
+        self._set("music_bpm", spm, "BPM", "calculated")
+        self.live["music_bpm"]["note"] = f"also fits {round(spm / 2)} or {spm * 2} BPM songs" if spm else ""
 
     def add_event(self, kind, text, notify=True):
         if self.events and self.events[-1]["text"] == text and kind == "training":

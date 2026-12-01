@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // Fields that get a tile as soon as the pad sends them; others only once they are non-zero.
-const PRIMARY = ["speed_kmh", "hr_bpm", "elapsed_s", "distance_m", "energy_total_kcal", "steps", "pace_calc"];
+const PRIMARY = ["speed_kmh", "hr_bpm", "elapsed_s", "distance_m", "energy_total_kcal", "steps", "cadence_spm", "music_bpm", "pace_calc"];
 const ORDER = [...PRIMARY, "incline_pct", "heart_rate_bpm", "avg_speed_kmh", "pace_s", "avg_pace_s",
   "elev_gain_pos_m", "elev_gain_neg_m", "energy_per_hour_kcal", "energy_per_min_kcal", "met",
   "remaining_s", "ramp_angle_deg", "force_on_belt_n", "power_w"];
@@ -33,6 +33,8 @@ function fmt(key, f) {
     case "pace_calc": case "pace_s": case "avg_pace_s": return [clock(v), "/km"];
     case "energy_total_kcal": return [num(v), "kcal"];
     case "steps": return [num(v), ""];
+    case "cadence_spm": return [String(v), "steps/min"];
+    case "music_bpm": return [String(v), "BPM"];
     case "incline_pct": return [v.toFixed(1), "%"];
     case "heart_rate_bpm": case "hr_bpm": return [String(v), "bpm"];
     default: return [String(v), f.unit || ""];
@@ -56,7 +58,7 @@ function renderTiles(s) {
       const badge = BADGE[f.source] ? `<span class="badge">${BADGE[f.source]}</span>` : "";
       return `<div class="tile${k === "speed_kmh" ? " hero" : ""}${f.stale ? " dim" : ""}">
         <div class="lab"><span>${esc(f.label)}</span>${badge}</div>
-        <div class="val">${esc(val)}<span class="unit">${esc(unit)}</span></div></div>`;
+        <div class="val">${esc(val)}<span class="unit">${esc(unit)}</span></div>${f.note ? `<div class="note">${esc(f.note)}</div>` : ""}</div>`;
     }).join("");
   }
   $("zeros").hidden = !zeros.length;
