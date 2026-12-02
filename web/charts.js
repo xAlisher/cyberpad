@@ -186,6 +186,17 @@
   new ResizeObserver(() => render()).observe($("graphs"));
 
   render(); loadDay(); loadDays();
-  setInterval(() => { if (st.day === todayIso()) loadDay(); }, 10000);
+  // Follow the calendar: if the view was on "today" when the date changed (midnight, or the laptop
+  // waking up the next morning), move it to the new today. A past day you opened on purpose stays.
+  let shownToday = todayIso();
+  setInterval(() => {
+    const now = todayIso();
+    if (now !== shownToday) {
+      if (st.day === shownToday) { st.day = now; st.hourly = null; render(); }
+      shownToday = now;
+      loadDays();
+    }
+    if (st.day === now) loadDay();
+  }, 10000);
   setInterval(loadDays, 30000);
 })();
