@@ -7,6 +7,7 @@ calls write_gatt_char, and it deliberately does not even subscribe to the FTMS C
 """
 
 import asyncio
+import contextlib
 import logging
 
 from bleak import BleakClient, BleakScanner
@@ -18,6 +19,29 @@ log = logging.getLogger("cyberpad.ble")
 NAME_HINTS = ("urtm", "urvo", "urevo", "cyberpad")
 FTMS_SHORT = "1826"
 SKIP_SUBSCRIBE = {"2ad9"}  # FTMS Control Point: never touched
+
+
+# BlueZ refuses a scan or connect while another one is starting ("Operation already in
+# progress"). The pad and heart-rate links take turns through this lock; once connected they
+# run side by side as usual.
+_radio_locks: dict = {}
+
+
+def radio():
+    loop = asyncio.get_running_loop()
+    return _radio_locks.setdefault(id(loop), asyncio.Lock())
+
+
+@contextlib.asynccontextmanager
+async def connected(device, **kw):
+    client = BleakClient(device, **kw)
+    async with radio():
+        await client.connect()
+    try:
+        yield client
+    finally:
+        with contextlib.suppress(Exception):
+            await client.disconnect()
 
 
 def looks_like_pad(device, adv) -> bool:
@@ -36,9 +60,10 @@ class PadLink:
         self.address = address
 
     async def _find(self):
-        if self.address:
-            return await BleakScanner.find_device_by_address(self.address, timeout=10.0)
-        return await BleakScanner.find_device_by_filter(looks_like_pad, timeout=10.0)
+        async with radio():
+            if self.address:
+                return await BleakScanner.find_device_by_address(self.address, timeout=10.0)
+            return await BleakScanner.find_device_by_filter(looks_like_pad, timeout=10.0)
 
     async def run(self):
         first = True
@@ -53,7 +78,7 @@ class PadLink:
             except asyncio.CancelledError:
                 raise
             except Exception as e:  # noqa: BLE001 — any BLE error → retry
-                log.warning("link error: %s", e)
+                log.warning("link error: %s %s", type(e).__name__, e)
                 self.hub.add_event("link", f"Connection problem: {e}")
             first = False
             self.hub.on_disconnect()
@@ -63,7 +88,7 @@ class PadLink:
         gone = asyncio.Event()
         name = device.name or device.address
         self.hub.set_conn("connecting", device=name, address=device.address)
-        async with BleakClient(device, timeout=20.0, disconnected_callback=lambda _c: gone.set()) as client:
+        async with connected(device, timeout=20.0, disconnected_callback=lambda _c: gone.set()) as client:
             table = []
             for svc in client.services:
                 for ch in svc.characteristics:
@@ -165,10 +190,11 @@ class HeartRateLink:
         while True:
             self.hub.set_hr_conn("scanning" if first else "reconnecting")
             try:
-                if self.address:
-                    device = await BleakScanner.find_device_by_address(self.address, timeout=10.0)
-                else:
-                    device = await BleakScanner.find_device_by_filter(looks_like_hr, timeout=10.0)
+                async with radio():
+                    if self.address:
+                        device = await BleakScanner.find_device_by_address(self.address, timeout=10.0)
+                    else:
+                        device = await BleakScanner.find_device_by_filter(looks_like_hr, timeout=10.0)
                 if device is None:
                     await asyncio.sleep(5)
                     continue
@@ -176,7 +202,7 @@ class HeartRateLink:
             except asyncio.CancelledError:
                 raise
             except Exception as e:  # noqa: BLE001
-                log.warning("heart-rate link error: %s", e)
+                log.warning("heart-rate link error: %s %s", type(e).__name__, e)
             first = False
             await asyncio.sleep(5)
 
@@ -184,7 +210,7 @@ class HeartRateLink:
         gone = asyncio.Event()
         name = device.name or device.address
         self.hub.set_hr_conn("connecting", device=name, address=device.address)
-        async with BleakClient(device, timeout=20.0, disconnected_callback=lambda _c: gone.set()) as client:
+        async with connected(device, timeout=30.0, disconnected_callback=lambda _c: gone.set()) as client:
             hrm = battery = None
             for svc in client.services:
                 for ch in svc.characteristics:
