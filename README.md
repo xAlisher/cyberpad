@@ -16,6 +16,17 @@ Leave the terminal window open while you use it. Press **Ctrl+C** in that window
 
 For a narrow side window, just drag the browser window to about 360 px wide. The layout adapts.
 
+## Start automatically
+
+```
+./autostart.sh
+```
+
+After that the dashboard starts by itself every time you log in, and restarts itself if it ever
+crashes. It runs in the background: open http://127.0.0.1:8642/ (or run `./run.sh`, which just
+opens the page when the dashboard is already running). `./autostart.sh off` turns it off again,
+`./autostart.sh status` shows whether it is running.
+
 ## Install (once)
 
 You need:
