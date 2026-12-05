@@ -44,6 +44,37 @@ async def connected(device, **kw):
             await client.disconnect()
 
 
+async def _btctl(*args) -> str:
+    proc = await asyncio.create_subprocess_exec("bluetoothctl", *args, stdout=asyncio.subprocess.PIPE,
+                                                stderr=asyncio.subprocess.DEVNULL)
+    out, _ = await asyncio.wait_for(proc.communicate(), timeout=15)
+    return out.decode("utf-8", "replace")
+
+
+async def release_stale(matches) -> list[str]:
+    """If this app crashed while connected, BlueZ keeps the link open with nobody using it, and
+    the device stops advertising, so it can never be found again. On start, drop such leftover
+    links to OUR devices (pad / heart-rate strap) so they advertise again. Only this computer's
+    own connections are listed; a phone's connection is never affected. Not a GATT write."""
+    released = []
+    try:
+        for line in (await _btctl("devices", "Connected")).splitlines():
+            parts = line.split(" ", 2)
+            if len(parts) == 3 and parts[0] == "Device" and matches(parts[2]):
+                await _btctl("disconnect", parts[1])
+                released.append(parts[2])
+    except Exception as e:  # noqa: BLE001 — no bluetoothctl, timeout: just carry on
+        log.info("could not check for leftover connections: %s", e)
+    if released:
+        log.warning("released leftover Bluetooth connection(s): %s", ", ".join(released))
+        await asyncio.sleep(2)
+    return released
+
+
+def is_pad_name(name: str) -> bool:
+    return any(h in name.lower() for h in NAME_HINTS)
+
+
 def looks_like_pad(device, adv) -> bool:
     name = (adv.local_name or device.name or "").lower()
     if any(h in name for h in NAME_HINTS):
@@ -67,6 +98,8 @@ class PadLink:
 
     async def run(self):
         first = True
+        async with radio():
+            await release_stale(lambda n: is_pad_name(n) or (self.address or "?") in n)
         while True:
             self.hub.set_conn("scanning" if first else "reconnecting")
             try:
@@ -187,6 +220,8 @@ class HeartRateLink:
 
     async def run(self):
         first = True
+        async with radio():
+            await release_stale(lambda n: n.lower().startswith("whoop"))
         while True:
             self.hub.set_hr_conn("scanning" if first else "reconnecting")
             try:
