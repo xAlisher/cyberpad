@@ -9,6 +9,7 @@ calls write_gatt_char, and it deliberately does not even subscribe to the FTMS C
 import asyncio
 import contextlib
 import logging
+import os
 
 from bleak import BleakClient, BleakScanner
 
@@ -27,6 +28,18 @@ SKIP_SUBSCRIBE = {"2ad9"}  # FTMS Control Point: never touched
 _radio_locks: dict = {}
 
 
+class Hung(Exception):
+    """A Bluetooth call blew past its own timeout (not an ordinary 'device not reachable')."""
+
+
+async def ceiling(coro, seconds):
+    try:
+        return await asyncio.wait_for(coro, seconds)
+    except asyncio.TimeoutError:
+        raise Hung(f"no answer from Bluetooth in {seconds:.0f} s") from None
+SCAN_CEILING_S = 25     # a 10 s scan that hasn't returned after this is hung (seen after laptop sleep)
+
+
 def radio():
     loop = asyncio.get_running_loop()
     return _radio_locks.setdefault(id(loop), asyncio.Lock())
@@ -36,7 +49,8 @@ def radio():
 async def connected(device, **kw):
     client = BleakClient(device, **kw)
     async with radio():
-        await client.connect()
+        # hard ceiling: after a laptop sleep, BlueZ calls can hang without ever erroring
+        await ceiling(client.connect(), kw.get("timeout", 20.0) + 15)
     try:
         yield client
     finally:
@@ -71,6 +85,22 @@ async def release_stale(matches) -> list[str]:
     return released
 
 
+_hangs = {"n": 0}
+
+
+def note_hang(e) -> None:
+    """Three hung Bluetooth calls in a row means this process's D-Bus link is wedged (other
+    programs can still scan fine). Under the autostart service, exit so systemd starts a fresh
+    process; when started by hand, just keep retrying."""
+    if not isinstance(e, Hung):
+        _hangs["n"] = 0
+        return
+    _hangs["n"] += 1
+    if _hangs["n"] >= 3 and os.environ.get("INVOCATION_ID"):
+        log.error("Bluetooth calls keep hanging; restarting the dashboard process for a fresh link")
+        os._exit(3)
+
+
 def is_pad_name(name: str) -> bool:
     return any(h in name.lower() for h in NAME_HINTS)
 
@@ -93,8 +123,8 @@ class PadLink:
     async def _find(self):
         async with radio():
             if self.address:
-                return await BleakScanner.find_device_by_address(self.address, timeout=10.0)
-            return await BleakScanner.find_device_by_filter(looks_like_pad, timeout=10.0)
+                return await ceiling(BleakScanner.find_device_by_address(self.address, timeout=10.0), SCAN_CEILING_S)
+            return await ceiling(BleakScanner.find_device_by_filter(looks_like_pad, timeout=10.0), SCAN_CEILING_S)
 
     async def run(self):
         first = True
@@ -112,6 +142,7 @@ class PadLink:
                 raise
             except Exception as e:  # noqa: BLE001 — any BLE error → retry
                 log.warning("link error: %s %s", type(e).__name__, e)
+                note_hang(e)
                 self.hub.add_event("link", f"Connection problem: {e}")
             first = False
             self.hub.on_disconnect()
@@ -152,6 +183,7 @@ class PadLink:
                             log.info("subscribe %s failed: %s", ch.uuid, e)
 
             self.hub.set_conn("connected", device=name, address=device.address)
+            _hangs["n"] = 0
             self.hub.add_event("link", f"Connected to {name}")
             await gone.wait()
             self.hub.add_event("link", "Pad disconnected (asleep or out of range)")
@@ -227,9 +259,9 @@ class HeartRateLink:
             try:
                 async with radio():
                     if self.address:
-                        device = await BleakScanner.find_device_by_address(self.address, timeout=10.0)
+                        device = await ceiling(BleakScanner.find_device_by_address(self.address, timeout=10.0), SCAN_CEILING_S)
                     else:
-                        device = await BleakScanner.find_device_by_filter(looks_like_hr, timeout=10.0)
+                        device = await ceiling(BleakScanner.find_device_by_filter(looks_like_hr, timeout=10.0), SCAN_CEILING_S)
                 if device is None:
                     await asyncio.sleep(5)
                     continue
@@ -238,6 +270,7 @@ class HeartRateLink:
                 raise
             except Exception as e:  # noqa: BLE001
                 log.warning("heart-rate link error: %s %s", type(e).__name__, e)
+                note_hang(e)
             first = False
             await asyncio.sleep(5)
 
@@ -271,6 +304,7 @@ class HeartRateLink:
                     pass
             await client.start_notify(hrm, lambda _s, d: self.hub.on_hr(bytes(d)))
             self.hub.set_hr_conn("connected", device=name, address=device.address)
+            _hangs["n"] = 0
             self.hub.add_event("hr", f"Heart rate connected: {name}")
             await gone.wait()
             self.hub.add_event("hr", "Heart rate disconnected")

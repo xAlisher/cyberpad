@@ -68,7 +68,8 @@ function renderTiles(s) {
   const stale = age !== null && (age > 5 || !["connected", "replay"].includes(s.conn.state));
   $("live").classList.toggle("stale", stale);
   $("stale").hidden = !stale;
-  if (stale) $("stale").textContent = `Last values from ${clock(age)} ago — not live.`;
+  if (stale) $("stale").textContent = age < 3600 ? `Last values from ${clock(age)} ago — not live.`
+    : `Last values from ${when(s.live_updated)} — not live.`;
 }
 
 function when(t) {
