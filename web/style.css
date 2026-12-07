@@ -181,3 +181,14 @@ footer { font-size: 11px; text-align: center; padding-top: 8px; }
 .pl-result ol { margin: 8px 0 0; padding-left: 22px; max-height: 220px; overflow: auto; color: var(--muted); }
 .pl-result ol b { color: var(--text); font-weight: 500; }
 .pl-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* ---- pause / start ---- */
+.ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.ctlbtn { font: inherit; font-size: 17px; font-weight: 600; min-height: 52px; padding: 0 22px; border-radius: 14px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--text); flex: 1 1 140px; max-width: 260px; }
+.ctlbtn.pause { border-color: var(--accent); }
+.ctlbtn.start.armed { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.ctlbtn:disabled { opacity: .45; cursor: default; }
+.ctlmsg { font-size: 13px; color: var(--muted); flex-basis: 100%; min-height: 1.2em; }
+.ctlmsg.bad { color: var(--bad); }
+.ctlbtn .ico { font-size: .8em; letter-spacing: -.12em; margin-right: 4px; }

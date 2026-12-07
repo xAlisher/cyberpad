@@ -13,6 +13,7 @@ from aiohttp import WSMsgType, web
 from .ble import HeartRateLink, PadLink, ReplayLink
 from .hub import Hub
 from . import music
+from .control import ControlError
 from .sessions import SessionLog
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -112,6 +113,27 @@ def build_app(args) -> web.Application:
         return web.json_response({**pl, "matching": len(pool), "tracks": [
             {k: s.get(k) for k in ("title", "artist", "bpm", "duration")} for s in chosen]})
 
+    # ---- pause / start: the only route that sends anything to the pad ----
+    async def control(request):
+        # Only this dashboard's own page may call this. A custom header can't be sent cross-site
+        # without a CORS preflight (which we never answer), and the Origin must be ours.
+        origin = request.headers.get("Origin")
+        if request.headers.get("X-CyberPad") != "1" or (origin and origin not in (
+                f"http://127.0.0.1:{args.port}", f"http://localhost:{args.port}")):
+            return web.json_response({"error": "forbidden"}, status=403)
+        action = (await request.json()).get("action")
+        label = {"start": "▶ Start", "pause": "❚❚ Pause"}.get(action, action)
+        try:
+            await hub.control.command(action)
+        except ControlError as e:
+            hub.add_event("control", f"{label} failed: {e}")
+            return web.json_response({"error": str(e)}, status=409)
+        except Exception as e:  # noqa: BLE001
+            hub.add_event("control", f"{label} failed: {e}")
+            return web.json_response({"error": f"Bluetooth: {e}"}, status=502)
+        hub.add_event("control", f"{label} sent from the dashboard")
+        return web.json_response({"ok": True})
+
     async def on_startup(app):
         link = ReplayLink(hub, args.replay, args.replay_speed) if args.replay else PadLink(hub, args.address)
         app["tasks"] = [asyncio.create_task(link.run()), asyncio.create_task(broadcaster())]
@@ -141,6 +163,7 @@ def build_app(args) -> web.Application:
     app.router.add_get("/api/hourly", hourly)
     app.router.add_get("/api/music/genres", music_genres)
     app.router.add_post("/api/music/playlist", music_playlist)
+    app.router.add_post("/api/control", control)
     app.router.add_static("/static/", WEB)
     app.on_startup.append(on_startup)
     app.on_shutdown.append(on_shutdown)
@@ -149,7 +172,7 @@ def build_app(args) -> web.Application:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="CyberPad live dashboard (read-only)")
+    ap = argparse.ArgumentParser(description="CyberPad live dashboard (read-only, plus pause/start buttons)")
     ap.add_argument("--port", type=int, default=8642)
     ap.add_argument("--address", help="Pad MAC address (skip auto-detect)")
     ap.add_argument("--hr-address", help="Heart-rate sensor MAC address (default: first WHOOP / 0x180D found)")

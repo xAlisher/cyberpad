@@ -6,6 +6,7 @@ from collections import deque
 from . import ftms
 from .hrm import parse_heart_rate
 from .journeys import Journeys
+from .control import PadControl
 
 HR_FRESH_S = 5     # a heart-rate reading older than this is not attached to treadmill samples
 HR_STALE_S = 15    # ... and older than this is shown as not live
@@ -43,6 +44,7 @@ class Hub:
         self.hr_conn = {"state": "off", "device": None, "address": None, "since": time.time()}
         self.hr_info = {}
         self._cad = deque()     # (elapsed_s, steps) for the cadence window
+        self.control = PadControl()
         self.hr_updated = None
         self.journeys = Journeys()
         self._jmark = None          # (today walk number, overall done count) last seen
@@ -226,7 +228,7 @@ class Hub:
         return {
             "hr_conn": self.hr_conn,
             "hr_info": self.hr_info,
-            "conn": self.conn,
+            "conn": self.conn, "control": {"available": self.control.available},
             "info": self.info,
             "ranges": self.ranges,
             "features": self.features,

@@ -1,9 +1,9 @@
 """Bluetooth link to the pad: find → connect → read → subscribe → wait → reconnect, forever.
 
 READ-ONLY BY DESIGN. This module only ever calls read_gatt_char and start_notify. It never
-calls write_gatt_char, and it deliberately does not even subscribe to the FTMS Control Point
-(0x2AD9), since that channel only carries replies to commands we never send.
-(tests/test_readonly.py fails if a write call is ever added to the package.)
+writes, and it does not subscribe to the FTMS Control Point (0x2AD9). The pause/start buttons
+live in control.py, the only file allowed to write, limited to those two commands
+(tests/test_readonly.py enforces both).
 """
 
 import asyncio
@@ -185,7 +185,14 @@ class PadLink:
             self.hub.set_conn("connected", device=name, address=device.address)
             _hangs["n"] = 0
             self.hub.add_event("link", f"Connected to {name}")
-            await gone.wait()
+            ctl = getattr(self.hub, "control", None)
+            if ctl:
+                ctl.attach(client)   # pause/start buttons; nothing is sent until one is pressed
+            try:
+                await gone.wait()
+            finally:
+                if ctl:
+                    ctl.detach()
             self.hub.add_event("link", "Pad disconnected (asleep or out of range)")
 
     def _cb(self, uuid):

@@ -43,6 +43,11 @@
   </section>
 
   <section id="live" class="block">
+    <div id="ctl" class="ctl" hidden>
+      <button id="ctl-pause" type="button" class="ctlbtn pause" title="Pause the belt (Space)"><span class="ico">❚❚</span> Pause</button>
+      <button id="ctl-start" type="button" class="ctlbtn start" title="Start the belt (tap twice)">▶ Start</button>
+      <span id="ctl-msg" class="ctlmsg" role="status"></span>
+    </div>
     <div id="tiles" class="tiles"></div>
     <p id="stale" class="note" hidden></p>
     <p id="zeros" class="note" hidden></p>
@@ -104,5 +109,6 @@
 <script src="/static/app.js"></script>
 <script src="/static/charts.js"></script>
 <script src="/static/music.js"></script>
+<script src="/static/control.js"></script>
 </body>
 </html>
