@@ -2,7 +2,7 @@
 
 A small app that runs on your own computer and shows what your UREVO CyberPad walking pad sends over Bluetooth, live, in a browser tab.
 
-- **Listens, plus two buttons.** Apart from **Pause** and **Start** it only listens. It can never change speed or incline. Pause takes one tap (or the Space key). Start needs a second tap within 3 seconds, so a stray click never starts the belt. Only the dashboard page itself can use the buttons, not other websites. Tests check all of this in the code.
+- **Listens, plus a few buttons.** Apart from **Pause**, **Start**, **speed** and **incline** it only listens. Pause takes one tap (or the Space key). Start needs a second tap within 3 seconds, so a stray click never starts the belt. Speed (±0.1 / ±0.5 km/h) and incline (±1 %) only work while the belt is moving, stay inside the pad's own range (1–6 km/h, 0–14 %), and change at most 1 km/h or 2 % per tap. Only the dashboard page itself can use the buttons, not other websites. Tests check all of this in the code.
 - **Local only.** No cloud, no account, no telemetry. The page opens only on this computer (`127.0.0.1`). The one exception is optional: walking playlists talk to your own Navidrome server.
 
 ## Start
@@ -136,6 +136,6 @@ Choose yours by address (shown under **Device → Address** on the dashboard): `
 ## For later / technical notes
 
 - `./run.sh --replay tests/fixtures/sample-walk.log` replays a recorded walk without the pad, for testing.
-- `.venv/bin/python -m pytest` runs the tests. They cover the FTMS parser (checked against the Bluetooth SIG FTMS spec and its GATT Supplement, using packets captured from this pad), session logging, and the safety guard (only pause/start can ever be sent, from one file: `cyberpad/control.py`).
+- `.venv/bin/python -m pytest` runs the tests. They cover the FTMS parser (checked against the Bluetooth SIG FTMS spec and its GATT Supplement, using packets captured from this pad), session logging, and the safety guard (only pause, start and small in-range speed/incline steps can ever be sent, from one file: `cyberpad/control.py`).
 - `discovery/discover.py` is the original read-only Bluetooth explorer.
 - Code: `cyberpad/` (Bluetooth link, parser, sessions, server), `web/` (the page).

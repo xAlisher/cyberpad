@@ -44,7 +44,7 @@ class Hub:
         self.hr_conn = {"state": "off", "device": None, "address": None, "since": time.time()}
         self.hr_info = {}
         self._cad = deque()     # (elapsed_s, steps) for the cadence window
-        self.control = PadControl()
+        self.control = PadControl(self._control_state)
         self.hr_updated = None
         self.journeys = Journeys()
         self._jmark = None          # (today walk number, overall done count) last seen
@@ -192,6 +192,12 @@ class Hub:
         self._set("music_bpm", spm, "BPM", "calculated")
         self.live["music_bpm"]["note"] = f"also fits {round(spm / 2)} or {spm * 2} BPM songs" if spm else ""
 
+    def _control_state(self):
+        """What the pad reports right now; speed is None unless the reading is fresh."""
+        fresh = self.live_updated and time.time() - self.live_updated < 3 and self.conn.get("state") == "connected"
+        val = lambda k: (self.live.get(k) or {}).get("value") if fresh else None  # noqa: E731
+        return {"speed": val("speed_kmh"), "incline": val("incline_pct"), "ranges": self.ranges}
+
     def add_event(self, kind, text, notify=True):
         if self.events and self.events[-1]["text"] == text and kind == "training":
             return
@@ -228,7 +234,8 @@ class Hub:
         return {
             "hr_conn": self.hr_conn,
             "hr_info": self.hr_info,
-            "conn": self.conn, "control": {"available": self.control.available},
+            "conn": self.conn, "control": {"available": self.control.available,
+                                                     "targets": {k: v[0] for k, v in self.control.targets.items()}},
             "info": self.info,
             "ranges": self.ranges,
             "features": self.features,

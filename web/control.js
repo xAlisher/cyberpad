@@ -1,5 +1,6 @@
-// Pause / start buttons. Pause: one tap (or Space). Start: tap twice within 3 s, so a stray
-// click never starts the belt. Speed and incline can't be changed from here at all.
+// Pause / start / speed / incline. Pause: one tap (or Space). Start: tap twice within 3 s, so a
+// stray click never starts the belt. Speed and incline: small steps, only while the belt moves;
+// the server enforces the pad's range and at most 1 km/h / 2 % per press.
 "use strict";
 
 (() => {
@@ -13,6 +14,14 @@
     $("ctl").hidden = !(s && s.control);
     $("ctl-pause").disabled = !ok || busy;
     $("ctl-start").disabled = !ok || busy;
+    const sp = s?.live?.speed_kmh?.value, inc = s?.live?.incline_pct?.value;
+    const moving = ok && sp > 0 && !s?.live?.speed_kmh?.stale;
+    document.querySelectorAll(".adj button").forEach((b) => { b.disabled = !moving || busy; });
+    const tg = s?.control?.targets || {};
+    const show = (now, target, unit, digits) => (now == null ? "–"
+      : `${now.toFixed(digits)}<small> ${unit}</small>` + (target != null && Math.abs(target - now) > 0.05 ? `<small> → ${target.toFixed(digits)}</small>` : ""));
+    $("adj-speed-v").innerHTML = show(sp, tg.speed, "km/h", 1);
+    $("adj-incline-v").innerHTML = show(inc, tg.incline, "%", 0);
     if (!ok && !busy) msg(s && s.control ? "Buttons work while the pad is connected." : "");
     else if ($("ctl-msg").textContent === "Buttons work while the pad is connected.") msg("");
   }
@@ -23,23 +32,25 @@
     $("ctl-start").textContent = "▶ Start";
   }
 
-  async function send(action) {
+  async function send(action, delta) {
     busy = true; paint();
-    msg(action === "pause" ? "Pausing…" : "Starting…");
+    msg({ pause: "Pausing…", start: "Starting…" }[action] || "");
     try {
       const r = await fetch("/api/control", { method: "POST", headers: { "Content-Type": "application/json", "X-CyberPad": "1" },
-        body: JSON.stringify({ action }) });
+        body: JSON.stringify({ action, delta }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "failed");
-      msg(action === "pause" ? "Paused." : "Started. The belt may count down first.");
+      msg({ pause: "Paused.", start: "Started. The belt may count down first." }[action]
+        || `${action === "speed" ? "Speed" : "Incline"} set to ${j.target}${action === "speed" ? " km/h" : " %"}.`);
     } catch (e) {
-      msg(`${action === "pause" ? "Pause" : "Start"} didn't work: ${e.message}`, true);
+      msg(`${{ pause: "Pause", start: "Start", speed: "Speed", incline: "Incline" }[action]} didn't work: ${e.message}`, true);
     } finally {
       busy = false; paint();
     }
   }
 
   $("ctl-pause").addEventListener("click", () => { disarm(); send("pause"); });
+  document.querySelectorAll(".adj button").forEach((b) => b.addEventListener("click", () => { disarm(); send(b.dataset.a, Number(b.dataset.d)); }));
   $("ctl-start").addEventListener("click", () => {
     if (!armed) {
       $("ctl-start").classList.add("armed");

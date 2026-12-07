@@ -46,6 +46,20 @@
     <div id="ctl" class="ctl" hidden>
       <button id="ctl-pause" type="button" class="ctlbtn pause" title="Pause the belt (Space)"><span class="ico">❚❚</span> Pause</button>
       <button id="ctl-start" type="button" class="ctlbtn start" title="Start the belt (tap twice)">▶ Start</button>
+      <div class="adj" id="adj-speed">
+        <span class="adjlab">Speed</span>
+        <button type="button" data-a="speed" data-d="-0.5">−0.5</button>
+        <button type="button" data-a="speed" data-d="-0.1">−0.1</button>
+        <output id="adj-speed-v">–</output>
+        <button type="button" data-a="speed" data-d="0.1">+0.1</button>
+        <button type="button" data-a="speed" data-d="0.5">+0.5</button>
+      </div>
+      <div class="adj" id="adj-incline">
+        <span class="adjlab">Incline</span>
+        <button type="button" data-a="incline" data-d="-1">−1</button>
+        <output id="adj-incline-v">–</output>
+        <button type="button" data-a="incline" data-d="1">+1</button>
+      </div>
       <span id="ctl-msg" class="ctlmsg" role="status"></span>
     </div>
     <div id="tiles" class="tiles"></div>

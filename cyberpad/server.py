@@ -121,18 +121,23 @@ def build_app(args) -> web.Application:
         if request.headers.get("X-CyberPad") != "1" or (origin and origin not in (
                 f"http://127.0.0.1:{args.port}", f"http://localhost:{args.port}")):
             return web.json_response({"error": "forbidden"}, status=403)
-        action = (await request.json()).get("action")
-        label = {"start": "▶ Start", "pause": "❚❚ Pause"}.get(action, action)
+        body = await request.json()
+        action, delta = body.get("action"), body.get("delta")
+        label = {"start": "▶ Start", "pause": "❚❚ Pause", "speed": "Speed", "incline": "Incline"}.get(action, str(action))
         try:
-            await hub.control.command(action)
+            target = await hub.control.command(action, delta)
         except ControlError as e:
             hub.add_event("control", f"{label} failed: {e}")
             return web.json_response({"error": str(e)}, status=409)
         except Exception as e:  # noqa: BLE001
             hub.add_event("control", f"{label} failed: {e}")
             return web.json_response({"error": f"Bluetooth: {e}"}, status=502)
-        hub.add_event("control", f"{label} sent from the dashboard")
-        return web.json_response({"ok": True})
+        if target is None:
+            hub.add_event("control", f"{label} sent from the dashboard")
+        else:
+            unit = " km/h" if action == "speed" else " %"
+            hub.add_event("control", f"{label} → {target:g}{unit} (from the dashboard)")
+        return web.json_response({"ok": True, "target": target})
 
     async def on_startup(app):
         link = ReplayLink(hub, args.replay, args.replay_speed) if args.replay else PadLink(hub, args.address)
