@@ -33,3 +33,21 @@ def test_watchdog_never_exits_when_started_by_hand(monkeypatch):
     for _ in range(5):
         ble.note_hang(ble.Hung())
     assert exits == []
+
+
+def test_watchdog_exits_when_bluez_stays_busy(monkeypatch):
+    # A scan cut off by a ceiling stays running in BlueZ; every later call says InProgress.
+    exits, now = [], [1000.0]
+    monkeypatch.setattr(ble.os, "_exit", lambda c: exits.append(c))
+    monkeypatch.setattr(ble.time, "monotonic", lambda: now[0])
+    monkeypatch.setenv("INVOCATION_ID", "x")
+    ble._hangs.update(n=0, busy_since=None)
+    busy = Exception("[org.bluez.Error.InProgress] Operation already in progress")
+    ble.note_hang(busy)
+    now[0] += 60; ble.note_hang(busy)
+    ble.note_hang(asyncio.TimeoutError())      # something else happened: streak broken
+    now[0] += 60; ble.note_hang(busy)
+    now[0] += 60; ble.note_hang(busy)
+    assert exits == []                         # brief overlaps are normal
+    now[0] += 31; ble.note_hang(busy)
+    assert exits == [3]

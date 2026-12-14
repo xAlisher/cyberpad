@@ -10,6 +10,7 @@ import asyncio
 import contextlib
 import logging
 import os
+import time
 
 from bleak import BleakClient, BleakScanner
 
@@ -85,19 +86,30 @@ async def release_stale(matches) -> list[str]:
     return released
 
 
-_hangs = {"n": 0}
+_hangs = {"n": 0, "busy_since": None}
+BUSY_LIMIT_S = 90   # BlueZ answering "InProgress" this long means a scan was left running
 
 
 def note_hang(e) -> None:
-    """Three hung Bluetooth calls in a row means this process's D-Bus link is wedged (other
-    programs can still scan fine). Under the autostart service, exit so systemd starts a fresh
-    process; when started by hand, just keep retrying."""
-    if not isinstance(e, Hung):
+    """Detects a wedged Bluetooth link and, under the autostart service, exits so systemd
+    starts a fresh process (BlueZ drops a dead process's leftover scan). Two signs:
+      * three hung Bluetooth calls in a row;
+      * every call answering "Operation already in progress" for 90 s: a scan cut off by a
+        ceiling never got stopped, and BlueZ refuses every new one until this process ends.
+    When started by hand, just keep retrying."""
+    busy = "InProgress" in str(e)
+    if busy:
+        _hangs["busy_since"] = _hangs["busy_since"] or time.monotonic()
+    else:
+        _hangs["busy_since"] = None
+    if isinstance(e, Hung):
+        _hangs["n"] += 1
+    elif not busy:
         _hangs["n"] = 0
-        return
-    _hangs["n"] += 1
-    if _hangs["n"] >= 3 and os.environ.get("INVOCATION_ID"):
-        log.error("Bluetooth calls keep hanging; restarting the dashboard process for a fresh link")
+    stuck = _hangs["busy_since"] and time.monotonic() - _hangs["busy_since"] >= BUSY_LIMIT_S
+    if (_hangs["n"] >= 3 or stuck) and os.environ.get("INVOCATION_ID"):
+        log.error("Bluetooth is wedged (%s); restarting the dashboard process for a fresh link",
+                  "scan left running" if stuck else "calls keep hanging")
         os._exit(3)
 
 
@@ -183,7 +195,7 @@ class PadLink:
                             log.info("subscribe %s failed: %s", ch.uuid, e)
 
             self.hub.set_conn("connected", device=name, address=device.address)
-            _hangs["n"] = 0
+            _hangs["n"], _hangs["busy_since"] = 0, None
             self.hub.add_event("link", f"Connected to {name}")
             ctl = getattr(self.hub, "control", None)
             if ctl:
@@ -311,7 +323,7 @@ class HeartRateLink:
                     pass
             await client.start_notify(hrm, lambda _s, d: self.hub.on_hr(bytes(d)))
             self.hub.set_hr_conn("connected", device=name, address=device.address)
-            _hangs["n"] = 0
+            _hangs["n"], _hangs["busy_since"] = 0, None
             self.hub.add_event("hr", f"Heart rate connected: {name}")
             await gone.wait()
             self.hub.add_event("hr", "Heart rate disconnected")
