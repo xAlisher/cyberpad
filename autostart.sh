@@ -8,7 +8,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 DIR="$(pwd)"
 UNIT="$HOME/.config/systemd/user/cyberpad.service"
-TRAY="$HOME/.config/autostart/cyberpad-indicator.desktop"   # "5.34 km" in the top bar
+TRAY="$HOME/.config/systemd/user/cyberpad-indicator.service"   # "5.34 km" in the top bar
+OLD_TRAY="$HOME/.config/autostart/cyberpad-indicator.desktop"   # earlier way of starting it
 
 case "${1:-on}" in
   on)
@@ -35,28 +36,35 @@ UNITEOF
     [ -n "$pid" ] && kill "$pid" && sleep 2
     systemctl --user daemon-reload
     systemctl --user enable --now cyberpad.service
-    mkdir -p "$(dirname "$TRAY")"
+    rm -f "$OLD_TRAY"; pkill -f "$DIR/indicator.py" || true
     cat > "$TRAY" <<TRAYEOF
-[Desktop Entry]
-Type=Application
-Name=CyberPad today
-Comment=Today's walking distance in the top bar
-Exec=/usr/bin/python3 $DIR/indicator.py
-Terminal=false
-X-GNOME-Autostart-enabled=true
+[Unit]
+Description=CyberPad today's distance in the top bar
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 $DIR/indicator.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target
 TRAYEOF
-    pgrep -f "$DIR/indicator.py" >/dev/null || (setsid /usr/bin/python3 "$DIR/indicator.py" >/dev/null 2>&1 < /dev/null &)
+    systemctl --user daemon-reload
+    systemctl --user enable --now cyberpad-indicator.service
     echo "Autostart is on. The dashboard runs now and after every restart: http://127.0.0.1:8642/"
     ;;
   off)
     systemctl --user disable --now cyberpad.service 2>/dev/null || true
-    rm -f "$UNIT" "$TRAY"
-    pkill -f "$DIR/indicator.py" || true
+    systemctl --user disable --now cyberpad-indicator.service 2>/dev/null || true
+    rm -f "$UNIT" "$TRAY" "$OLD_TRAY"
     systemctl --user daemon-reload
     echo "Autostart is off."
     ;;
   status)
     systemctl --user status cyberpad.service --no-pager | head -5
+    systemctl --user status cyberpad-indicator.service --no-pager | head -3
     ;;
   *) echo "Usage: ./autostart.sh [on|off|status]"; exit 1 ;;
 esac
