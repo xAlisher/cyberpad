@@ -8,6 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 DIR="$(pwd)"
 UNIT="$HOME/.config/systemd/user/cyberpad.service"
+TRAY="$HOME/.config/autostart/cyberpad-indicator.desktop"   # "5.34 km" in the top bar
 
 case "${1:-on}" in
   on)
@@ -27,16 +28,30 @@ RestartSec=5
 [Install]
 WantedBy=default.target
 UNITEOF
-    # a dashboard started by hand would hold the port: stop it first
+    # a dashboard started by hand would hold the port: stop it first (the service itself too,
+    # so re-running this never leaves the port-killer racing a running service)
+    systemctl --user stop cyberpad.service 2>/dev/null || true
     pid=$(ss -ltnp 2>/dev/null | grep ':8642 ' | grep -o 'pid=[0-9]*' | cut -d= -f2 | head -1 || true)
     [ -n "$pid" ] && kill "$pid" && sleep 2
     systemctl --user daemon-reload
     systemctl --user enable --now cyberpad.service
+    mkdir -p "$(dirname "$TRAY")"
+    cat > "$TRAY" <<TRAYEOF
+[Desktop Entry]
+Type=Application
+Name=CyberPad today
+Comment=Today's walking distance in the top bar
+Exec=/usr/bin/python3 $DIR/indicator.py
+Terminal=false
+X-GNOME-Autostart-enabled=true
+TRAYEOF
+    pgrep -f "$DIR/indicator.py" >/dev/null || (setsid /usr/bin/python3 "$DIR/indicator.py" >/dev/null 2>&1 < /dev/null &)
     echo "Autostart is on. The dashboard runs now and after every restart: http://127.0.0.1:8642/"
     ;;
   off)
     systemctl --user disable --now cyberpad.service 2>/dev/null || true
-    rm -f "$UNIT"
+    rm -f "$UNIT" "$TRAY"
+    pkill -f "$DIR/indicator.py" || true
     systemctl --user daemon-reload
     echo "Autostart is off."
     ;;

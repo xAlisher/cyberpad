@@ -27,6 +27,11 @@ crashes. It runs in the background: open http://127.0.0.1:8642/ (or run `./run.s
 opens the page when the dashboard is already running). `./autostart.sh off` turns it off again,
 `./autostart.sh status` shows whether it is running.
 
+It also puts today's distance in the top bar (e.g. `5.34 km`; green footprints while you walk,
+grey when you don't, `– km` when the dashboard isn't running). Click it for today's time, steps
+and calories, or to open the dashboard. The bar indicator only asks the dashboard on this
+computer; it never talks to the pad.
+
 ## Install (once)
 
 You need:
