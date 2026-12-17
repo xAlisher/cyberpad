@@ -129,7 +129,7 @@ def build_app(args) -> web.Application:
         if action == "pause":
             st = hub._control_state()
             if st["speed"]:   # pausing on purpose: this is the state to come back to
-                hub.control.belt_stopped()
+                hub.control.belt_stopped(on_purpose=True)
 
         try:
             target = await hub.control.command(action, delta)

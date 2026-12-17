@@ -123,9 +123,12 @@ class PadControl:
             return
         self.belt_stopped(now)
 
-    def belt_stopped(self, now=None):
+    def belt_stopped(self, now=None, on_purpose=False):
+        """on_purpose: Pause pressed here. Then whatever was steady is saved, however short
+        (this app may have restarted mid-walk). A stop we didn't ask for (remote, pad timeout)
+        must follow a real walk, so a short test bout after a reset can't replace it."""
         now = time.time() if now is None else now
-        if self._steady and self._bout and now - self._bout >= MIN_BOUT_S:
+        if self._steady and self._bout and (on_purpose or now - self._bout >= MIN_BOUT_S):
             self._save(*self._steady, now)
         self._cand = self._steady = self._bout = None
 

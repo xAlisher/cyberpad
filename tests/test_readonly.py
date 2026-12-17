@@ -243,3 +243,12 @@ def test_resume_needs_something_saved():
     belt = Belt(); c = PadControl(belt.state); c.attach(belt.client())
     with pytest.raises(ControlError):
         asyncio.run(c.resume(poll=0.001))
+
+
+def test_pause_pressed_here_saves_even_a_short_bout():
+    from cyberpad.control import PadControl
+    c = PadControl()
+    for i in range(15):                     # app restarted mid-walk: only 15 s seen
+        c.observe(3.5, 4.0, 1000 + i)
+    c.belt_stopped(1015, on_purpose=True)
+    assert c.saved["speed"] == 3.5 and c.saved["incline"] == 4.0
