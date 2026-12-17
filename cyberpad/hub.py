@@ -141,6 +141,7 @@ class Hub:
 
     def on_disconnect(self):
         self.sessions.close()
+        self.control.belt_stopped()
         self.on_change()
 
     # ---- parsing -------------------------------------------------------------------
@@ -164,6 +165,7 @@ class Hub:
         elif sp is not None:
             self.live.pop("pace_calc", None)
         self._cadence(p["fields"].get("elapsed_s"), ext.get("steps"), sp)
+        self.control.observe(sp, p["fields"].get("incline_pct"))
         self.live_updated = time.time()
         merged = dict(p["fields"], **ext)
         merged["hr_bpm"] = self.fresh_hr()
@@ -235,7 +237,8 @@ class Hub:
             "hr_conn": self.hr_conn,
             "hr_info": self.hr_info,
             "conn": self.conn, "control": {"available": self.control.available,
-                                                     "targets": {k: v[0] for k, v in self.control.targets.items()}},
+                                                     "targets": {k: v[0] for k, v in self.control.targets.items()},
+                                                     "saved": self.control.saved, "resuming": self.control.resuming},
             "info": self.info,
             "ranges": self.ranges,
             "features": self.features,

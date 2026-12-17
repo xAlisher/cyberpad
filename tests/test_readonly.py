@@ -40,7 +40,7 @@ def test_control_writes_only_in_send():
 
 def test_action_list():
     from cyberpad import control
-    assert control.ACTIONS == ("start", "pause", "speed", "incline")
+    assert control.ACTIONS == ("start", "pause", "speed", "incline", "resume")
     assert control.CONTROL_POINT.startswith("00002ad9")
 
 
@@ -164,3 +164,82 @@ def test_not_connected():
     from cyberpad.control import ControlError, PadControl
     with pytest.raises(ControlError, match="not connected"):
         _run(PadControl(), "pause")
+
+
+class Belt:
+    """A pretend pad: answers commands and moves toward the targets it was sent."""
+    def __init__(self, speed=0.0, incline=0.0):
+        self.speed, self.incline = speed, incline
+
+    def state(self):
+        return {"speed": self.speed, "incline": self.incline, "ranges": RANGES}
+
+    def client(self):
+        belt = self
+
+        class C(FakeClient):
+            async def write_gatt_char(self, uuid, data, response):
+                import struct
+                data = bytes(data)
+                if data == b"\x07":
+                    belt.speed = 1.0                       # a reset pad starts slow
+                elif data[0] == 0x02:
+                    belt.speed = struct.unpack_from("<H", data, 1)[0] / 100
+                elif data[0] == 0x03:
+                    belt.incline = struct.unpack_from("<h", data, 1)[0] / 10
+                await super().write_gatt_char(uuid, data, response)
+        return C()
+
+
+def test_resume_saved_on_stop_after_a_real_walk():
+    from cyberpad.control import PadControl
+    c = PadControl()
+    t = 1000.0
+    for i in range(90):                     # 90 s at 3.5 km/h, 6 %
+        c.observe(3.5, 6.0, t + i)
+    for i, sp in enumerate((3.0, 2.2, 1.4, 0.8)):   # pause: ramp-down readings aren't steady
+        c.observe(sp, 6.0, t + 90 + i)
+    c.observe(0.0, 6.0, t + 95)
+    assert c.saved["speed"] == 3.5 and c.saved["incline"] == 6.0
+    for i in range(20):                     # a short bout at 1 km/h after a pad reset...
+        c.observe(1.0, 0.0, t + 200 + i)
+    c.observe(0.0, 0.0, t + 221)
+    assert c.saved["speed"] == 3.5          # ...doesn't overwrite what was saved
+
+
+def test_resume_saved_to_file(tmp_path):
+    from cyberpad.control import PadControl
+    path = str(tmp_path / "resume.json")
+    c = PadControl(); c.load(path)
+    for i in range(70):
+        c.observe(4.2, 3.0, 1000 + i)
+    c.belt_stopped(1070)
+    c2 = PadControl(); c2.load(path)
+    assert c2.saved["speed"] == 4.2 and c2.saved["incline"] == 3.0
+
+
+def test_resume_starts_then_steps_back_within_limits():
+    import struct
+    from cyberpad.control import PadControl, MAX_SPEED_STEP, MAX_INCLINE_STEP
+    belt = Belt()
+    c = PadControl(belt.state); fc = belt.client(); c.attach(fc)
+    c.saved = {"speed": 3.5, "incline": 6.0, "t": 0}
+    assert asyncio.run(c.resume(poll=0.001)) == {"speed": 3.5, "incline": 6.0}
+    assert (belt.speed, belt.incline) == (3.5, 6.0)
+    assert fc.writes[:2] == [b"\x00", b"\x07"]
+    sp, inc, prev_sp, prev_inc = [], [], 1.0, 0.0
+    for w in fc.writes[2:]:
+        if w[0] == 0x02:
+            v = struct.unpack_from("<H", w, 1)[0] / 100
+            assert abs(v - prev_sp) <= MAX_SPEED_STEP + 1e-9; prev_sp = v; sp.append(v)
+        elif w[0] == 0x03:
+            v = struct.unpack_from("<h", w, 1)[0] / 10
+            assert abs(v - prev_inc) <= MAX_INCLINE_STEP + 1e-9; prev_inc = v; inc.append(v)
+    assert sp == [2.0, 3.0, 3.5] and inc == [2.0, 4.0, 6.0]
+
+
+def test_resume_needs_something_saved():
+    from cyberpad.control import ControlError, PadControl
+    belt = Belt(); c = PadControl(belt.state); c.attach(belt.client())
+    with pytest.raises(ControlError):
+        asyncio.run(c.resume(poll=0.001))

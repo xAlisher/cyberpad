@@ -9,12 +9,16 @@ Limits, enforced here (in _check, right before the write) and by tests/test_read
       0x03 <sint16>   Target incline    in 0.1 %, inside the pad's own range (0–14)
   * Speed and incline only while the belt is moving (a target speed on a stopped belt could
     start it), and only in small steps: at most 1.0 km/h or 2 % away from where it is now.
-  * Nothing is written until the person presses a button on the dashboard. Until then the
-    Control Point is not even subscribed, exactly as in read-only mode.
+  * Nothing is written until the person presses a button (dashboard or top bar). Until then
+    the Control Point is not even subscribed, exactly as in read-only mode.
+  * Resume = Start, then the same small speed/incline steps, one at a time, back to the speed
+    and incline held before the last stop. It sends nothing the buttons couldn't send.
 """
 
 import asyncio
+import json
 import logging
+import os
 import struct
 import time
 
@@ -25,7 +29,7 @@ REQUEST_CONTROL = b"\x00"
 START = b"\x07"
 PAUSE = b"\x08\x02"
 OP_SPEED, OP_INCLINE = 0x02, 0x03
-ACTIONS = ("start", "pause", "speed", "incline")
+ACTIONS = ("start", "pause", "speed", "incline", "resume")
 
 # Absolute ceilings, whatever the pad reports (this pad: 1–6 km/h, 0–14 %).
 HARD_SPEED = (1.0, 6.0)
@@ -33,6 +37,8 @@ HARD_INCLINE = (0.0, 15.0)
 MAX_SPEED_STEP = 1.0     # km/h away from the current speed, per command
 MAX_INCLINE_STEP = 2.0   # % away from the current incline, per command
 TARGET_MEMORY_S = 4.0    # quick taps build on the last target, not the lagging reading
+STEADY_S = 3.0           # a speed/incline held this long counts as "where I was walking"
+MIN_BOUT_S = 60.0        # a stop after less walking than this doesn't replace the saved state
 
 RESULTS = {0x01: "ok", 0x02: "not supported by the pad", 0x03: "invalid value",
            0x04: "the pad refused", 0x05: "control not permitted"}
@@ -75,6 +81,53 @@ class PadControl:
         self._waiter = None
         self._lock = None
         self.targets = {}        # "speed"/"incline" -> (value, time sent)
+        # Resume memory: the steady speed/incline of the walk, saved when the belt stops.
+        self.saved_path = None
+        self.saved = None        # {"speed", "incline", "t"}
+        self.resuming = False
+        self._cand = None        # (speed, incline, since) reading being timed for steadiness
+        self._steady = None      # (speed, incline) held >= STEADY_S during this bout
+        self._bout = None        # time the belt started moving
+
+    # ---- resume memory ----------------------------------------------------------------
+    def load(self, path):
+        self.saved_path = path
+        try:
+            with open(path) as f:
+                d = json.load(f)
+            self.saved = {"speed": float(d["speed"]), "incline": float(d.get("incline") or 0), "t": d.get("t")}
+        except (OSError, ValueError, KeyError, TypeError):
+            self.saved = None
+
+    def _save(self, speed, incline, now):
+        self.saved = {"speed": speed, "incline": incline or 0.0, "t": now}
+        if self.saved_path:
+            tmp = self.saved_path + ".tmp"
+            with open(tmp, "w") as f:
+                json.dump(self.saved, f)
+            os.replace(tmp, self.saved_path)
+
+    def observe(self, speed, incline, now=None):
+        """Called with every pad reading. Remembers the steady walking state; when the belt
+        stops (pause, remote, pad timeout) after a real walk, saves it for Resume."""
+        now = time.time() if now is None else now
+        if self.resuming:
+            return                       # our own ramp-up is not a choice to remember
+        if speed:
+            self._bout = self._bout or now
+            reading = (speed, incline or 0.0)
+            if self._cand is None or self._cand[:2] != reading:
+                self._cand = (*reading, now)
+            elif now - self._cand[2] >= STEADY_S:
+                self._steady = reading
+            return
+        self.belt_stopped(now)
+
+    def belt_stopped(self, now=None):
+        now = time.time() if now is None else now
+        if self._steady and self._bout and now - self._bout >= MIN_BOUT_S:
+            self._save(*self._steady, now)
+        self._cand = self._steady = self._bout = None
 
     # PadLink calls these when the pad connects / disconnects.
     def attach(self, client):
@@ -112,7 +165,7 @@ class PadControl:
         t = self.targets.get(kind)
         return t[0] if t and time.time() - t[1] < TARGET_MEMORY_S else current
 
-    def build(self, action: str, delta: float | None = None):
+    def build(self, action: str, delta: float | None = None, to: float | None = None):
         """-> (payload, new target or None). Applies the step and moving-belt rules."""
         if action == "start":
             return START, None
@@ -124,6 +177,9 @@ class PadControl:
         speed_lim, incline_lim = _limits(st.get("ranges"))
         if not st.get("speed"):
             raise ControlError("start walking first: speed and incline change only while the belt moves")
+        if to is not None:            # "go to this value": a delta from where we are heading
+            now = st["speed"] if action == "speed" else (st.get("incline") or 0.0)
+            delta = float(to) - self._reference(action, now)
         try:
             delta = float(delta)
         except (TypeError, ValueError):
@@ -148,15 +204,17 @@ class PadControl:
             target = round(now + MAX_INCLINE_STEP * (1 if target > now else -1), 1)
         return bytes([OP_INCLINE]) + struct.pack("<h", round(target * 10)), target
 
-    async def command(self, action: str, delta: float | None = None):
+    async def command(self, action: str, delta: float | None = None, to: float | None = None):
         """-> new target value (speed/incline) or None."""
+        if action == "resume":
+            return await self.resume()
         if action not in ACTIONS:
             raise ControlError(f"unknown action {action!r}")
         if not self.client:
             raise ControlError("the pad is not connected")
         self._lock = self._lock or asyncio.Lock()
         async with self._lock:
-            payload, target = self.build(action, delta)
+            payload, target = self.build(action, delta, to)
             for attempt in (1, 2):
                 if not self._has_control:
                     r = await self._send(REQUEST_CONTROL)
@@ -173,3 +231,44 @@ class PadControl:
                     self.targets[action] = (target, time.time())
                 return target
         raise ControlError("control not permitted")
+
+    async def _wait(self, cond, seconds, poll=0.5):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if cond(self.state()):
+                return True
+            await asyncio.sleep(poll)
+        return cond(self.state())
+
+    async def resume(self, poll=0.5):
+        """Start (if stopped), then step speed and incline back to the saved values.
+        -> {"speed", "incline"} reached targets."""
+        if not self.saved:
+            raise ControlError("nothing saved yet: walk for a minute and pause first")
+        if self.resuming:
+            raise ControlError("already resuming")
+        if not self.client:
+            raise ControlError("the pad is not connected")
+        want_sp, want_inc = self.saved["speed"], self.saved["incline"]
+        self.resuming = True
+        try:
+            if not self.state().get("speed"):
+                await self.command("start")
+                if not await self._wait(lambda st: st.get("speed"), 20, poll):
+                    raise ControlError("the belt did not start")
+            for kind, want, tol in (("speed", want_sp, 0.05), ("incline", want_inc, 0.5)):
+                for _ in range(12):
+                    st = self.state()
+                    if not st.get("speed"):
+                        raise ControlError("the belt stopped while resuming")
+                    now = st["speed"] if kind == "speed" else (st.get("incline") or 0.0)
+                    if abs(now - want) <= tol:
+                        break
+                    target = await self.command(kind, to=want)
+                    key = "speed" if kind == "speed" else "incline"
+                    # wait for the pad to get there (incline motors are slow)
+                    await self._wait(lambda st: abs((st.get(key) or 0.0) - target) <= tol, 8 if kind == "speed" else 15, poll)
+        finally:
+            self.resuming = False
+            self._cand = None
+        return {"speed": want_sp, "incline": want_inc}

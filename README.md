@@ -30,7 +30,13 @@ opens the page when the dashboard is already running). `./autostart.sh off` turn
 It also puts today's distance in the top bar (e.g. `5.34 km`; green footprints while you walk,
 grey when you don't, `– km` when the dashboard isn't running). Click it for today's time, steps
 and calories, or to open the dashboard. The bar indicator only asks the dashboard on this
-computer; it never talks to the pad.
+computer; it never talks to the pad itself.
+
+Its menu also has **Pause** and **Resume**. Whenever the belt stops after at least a minute of
+walking (paused from here, the dashboard or the remote, or the pad timing out), the speed and
+incline you were holding are saved. Resume starts the belt and steps it back to them, 1 km/h /
+2 % at a time, even if the pad reset itself in between. The saved values are in
+`data/resume.json`.
 
 ## Install (once)
 

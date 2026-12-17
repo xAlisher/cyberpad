@@ -27,6 +27,7 @@ def build_app(args) -> web.Application:
     dirty = asyncio.Event()
     sessions = SessionLog(args.db or os.path.join(DATA, "sessions.sqlite"))
     hub = Hub(sessions, on_change=dirty.set)
+    hub.control.load(os.path.join(DATA, "resume.json"))   # speed/incline to go back to on Resume
     # Page version: changes when the web files change, so open tabs reload themselves.
     hub.version = str(int(max(os.path.getmtime(os.path.join(WEB, f)) for f in os.listdir(WEB))))
 
@@ -123,7 +124,13 @@ def build_app(args) -> web.Application:
             return web.json_response({"error": "forbidden"}, status=403)
         body = await request.json()
         action, delta = body.get("action"), body.get("delta")
-        label = {"start": "▶ Start", "pause": "❚❚ Pause", "speed": "Speed", "incline": "Incline"}.get(action, str(action))
+        label = {"start": "▶ Start", "pause": "❚❚ Pause", "speed": "Speed", "incline": "Incline",
+                 "resume": "▶ Resume"}.get(action, str(action))
+        if action == "pause":
+            st = hub._control_state()
+            if st["speed"]:   # pausing on purpose: this is the state to come back to
+                hub.control.belt_stopped()
+
         try:
             target = await hub.control.command(action, delta)
         except ControlError as e:
@@ -132,6 +139,9 @@ def build_app(args) -> web.Application:
         except Exception as e:  # noqa: BLE001
             hub.add_event("control", f"{label} failed: {e}")
             return web.json_response({"error": f"Bluetooth: {e}"}, status=502)
+        if isinstance(target, dict):
+            hub.add_event("control", f"{label}: back to {target['speed']:g} km/h, {target['incline']:g} %")
+            return web.json_response({"ok": True, **target})
         if target is None:
             hub.add_event("control", f"{label} sent from the dashboard")
         else:

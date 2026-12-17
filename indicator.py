@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Top-bar indicator: today's walking distance, e.g. "5.34 km".
+"""Top-bar indicator: today's walking distance, e.g. "5.34 km", plus Pause / Resume.
 
-Asks this computer's own CyberPad dashboard (127.0.0.1:8642) every 20 s; never talks to
-the pad or anything else. Runs with the system Python (it needs GTK / AppIndicator from
+Asks this computer's own CyberPad dashboard (127.0.0.1:8642) every 20 s (every 2 s while a
+command runs). Pause and Resume go through the dashboard's /api/control, the same route and
+the same safety limits as the dashboard's buttons; this file never talks to the pad itself. Runs with the system Python (it needs GTK / AppIndicator from
 the OS, not the project's .venv). Started at login by ./autostart.sh on.
 """
 
 import json
 import os
 import threading
+import urllib.error
 import urllib.request
 
 import gi
@@ -39,18 +41,32 @@ def get(path):
         return json.load(r)
 
 
+def post_control(action):
+    req = urllib.request.Request(URL + "/api/control", data=json.dumps({"action": action}).encode(), method="POST",
+                                 headers={"Content-Type": "application/json", "X-CyberPad": "1", "Origin": URL})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        try:
+            return {"error": json.load(e).get("error", str(e))}
+        except Exception:
+            return {"error": str(e)}
+    except Exception as e:
+        return {"error": f"dashboard not reachable ({e})"}
+
+
 def fetch():
-    """-> (today dict or None, walking now?)"""
+    """-> (today dict or None, state dict or {})"""
     try:
         today = (get("/api/daily?days=1") or [{}])[-1]
     except Exception:
-        return None, False
+        return None, {}
     try:
-        live = get("/api/state").get("live") or {}
-        walking = bool((live.get("speed_kmh") or {}).get("value"))
+        state = get("/api/state")
     except Exception:
-        walking = False
-    return today, walking
+        state = {}
+    return today, state
 
 
 class Indicator:
@@ -65,11 +81,23 @@ class Indicator:
         self.info = Gtk.MenuItem(label="…")
         self.info.set_sensitive(False)
         menu.append(self.info)
+        self.msg = Gtk.MenuItem(label="")
+        self.msg.set_sensitive(False)
+        menu.append(self.msg)
+        menu.append(Gtk.SeparatorMenuItem())
+        self.pause = Gtk.MenuItem(label="❚❚  Pause")
+        self.pause.connect("activate", lambda _: self.send("pause"))
+        menu.append(self.pause)
+        self.resume = Gtk.MenuItem(label="▶  Resume")
+        self.resume.connect("activate", lambda _: self.send("resume"))
+        menu.append(self.resume)
         menu.append(Gtk.SeparatorMenuItem())
         dash = Gtk.MenuItem(label="Open dashboard")
         dash.connect("activate", lambda _: Gtk.show_uri_on_window(None, URL + "/", Gtk.get_current_event_time()))
         menu.append(dash)
         menu.show_all()
+        self.msg.hide()
+        self.busy = False
         self.ind.set_menu(menu)
         self.refresh()
         GLib.timeout_add_seconds(POLL_S, self.refresh)
@@ -78,7 +106,47 @@ class Indicator:
         threading.Thread(target=lambda: GLib.idle_add(self.apply, *fetch()), daemon=True).start()
         return True
 
-    def apply(self, today, walking):
+    def send(self, action):
+        if self.busy:
+            return
+        self.busy = True
+        self.say("Pausing…" if action == "pause" else "Resuming: starting the belt, then speed and incline…")
+        self.pause.set_sensitive(False)
+        self.resume.set_sensitive(False)
+
+        def work():
+            r = post_control(action)
+            GLib.idle_add(self.done, action, r)
+        threading.Thread(target=work, daemon=True).start()
+
+    def done(self, action, r):
+        self.busy = False
+        if r.get("error"):
+            self.say(("Pause" if action == "pause" else "Resume") + f" didn't work: {r['error']}")
+        elif action == "resume":
+            self.say(f"Resumed: {r['speed']:g} km/h, {r['incline']:g} %")
+        else:
+            self.say("Paused. Resume brings back this speed and incline.")
+        self.refresh()
+        return False
+
+    def say(self, text):
+        self.msg.set_label(text)
+        self.msg.set_visible(bool(text))
+
+    def apply(self, today, state):
+        conn = (state.get("conn") or {}).get("state") == "connected"
+        ctl = state.get("control") or {}
+        walking = bool(((state.get("live") or {}).get("speed_kmh") or {}).get("value")) and conn
+        saved = ctl.get("saved")
+        if not self.busy:
+            self.pause.set_sensitive(walking and bool(ctl.get("available")))
+            self.resume.set_sensitive(conn and bool(ctl.get("available")) and bool(saved) and not ctl.get("resuming"))
+        self.resume.set_label("▶  Resume" + (f"  ({saved['speed']:g} km/h · {saved['incline']:g} %)" if saved else "  (nothing saved yet)"))
+        if not conn and not self.busy:
+            self.pause.set_label("❚❚  Pause  (pad not connected)")
+        else:
+            self.pause.set_label("❚❚  Pause")
         if today is None:
             self.ind.set_icon_full("cyberpad-off", "CyberPad dashboard not running")
             self.ind.set_label("– km", "00.00 km")
