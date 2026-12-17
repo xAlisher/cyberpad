@@ -236,6 +236,8 @@ def test_resume_starts_then_steps_back_within_limits():
             v = struct.unpack_from("<h", w, 1)[0] / 10
             assert abs(v - prev_inc) <= MAX_INCLINE_STEP + 1e-9; prev_inc = v; inc.append(v)
     assert sp == [2.0, 3.0, 3.5] and inc == [2.0, 4.0, 6.0]
+    first = [w[0] for w in fc.writes[2:]]
+    assert first.index(0x03) < first.index(0x02)      # incline before speed
 
 
 def test_resume_needs_something_saved():

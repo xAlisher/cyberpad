@@ -38,6 +38,10 @@ incline you were holding are saved. Resume starts the belt and steps it back to 
 2 % at a time, even if the pad reset itself in between. The saved values are in
 `data/resume.json`.
 
+The pad forgets a pause sooner when it came from this app (about 1–2 minutes) than from its
+remote (about 9 minutes): after that it comes back flat and slow. Resume undoes that, incline
+first, because the incline motor is the slow part.
+
 ## Install (once)
 
 You need:

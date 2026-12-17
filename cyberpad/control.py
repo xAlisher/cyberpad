@@ -11,7 +11,7 @@ Limits, enforced here (in _check, right before the write) and by tests/test_read
     start it), and only in small steps: at most 1.0 km/h or 2 % away from where it is now.
   * Nothing is written until the person presses a button (dashboard or top bar). Until then
     the Control Point is not even subscribed, exactly as in read-only mode.
-  * Resume = Start, then the same small speed/incline steps, one at a time, back to the speed
+  * Resume = Start, then the same small incline/speed steps, one at a time, back to the speed
     and incline held before the last stop. It sends nothing the buttons couldn't send.
 """
 
@@ -259,7 +259,8 @@ class PadControl:
                 await self.command("start")
                 if not await self._wait(lambda st: st.get("speed"), 20, poll):
                     raise ControlError("the belt did not start")
-            for kind, want, tol in (("speed", want_sp, 0.05), ("incline", want_inc, 0.5)):
+            # Incline first: a reset pad comes back flat, and the incline motor is the slow part.
+            for kind, want, tol in (("incline", want_inc, 0.5), ("speed", want_sp, 0.05)):
                 for _ in range(12):
                     st = self.state()
                     if not st.get("speed"):
