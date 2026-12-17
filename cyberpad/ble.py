@@ -86,7 +86,7 @@ async def release_stale(matches) -> list[str]:
     return released
 
 
-_hangs = {"n": 0, "busy_since": None}
+_hangs = {"n": 0, "busy_since": None, "pad_up": False}
 BUSY_LIMIT_S = 90   # BlueZ answering "InProgress" this long means a scan was left running
 
 
@@ -96,7 +96,9 @@ def note_hang(e) -> None:
       * three hung Bluetooth calls in a row;
       * every call answering "Operation already in progress" for 90 s: a scan cut off by a
         ceiling never got stopped, and BlueZ refuses every new one until this process ends.
-    When started by hand, just keep retrying."""
+    Never while the pad is connected and streaming: then the link works, and restarting would
+    drop it just because the heart-rate strap misbehaves. When started by hand, just keep
+    retrying."""
     busy = "InProgress" in str(e)
     if busy:
         _hangs["busy_since"] = _hangs["busy_since"] or time.monotonic()
@@ -107,7 +109,7 @@ def note_hang(e) -> None:
     elif not busy:
         _hangs["n"] = 0
     stuck = _hangs["busy_since"] and time.monotonic() - _hangs["busy_since"] >= BUSY_LIMIT_S
-    if (_hangs["n"] >= 3 or stuck) and os.environ.get("INVOCATION_ID"):
+    if (_hangs["n"] >= 3 or stuck) and not _hangs["pad_up"] and os.environ.get("INVOCATION_ID"):
         log.error("Bluetooth is wedged (%s); restarting the dashboard process for a fresh link",
                   "scan left running" if stuck else "calls keep hanging")
         os._exit(3)
@@ -200,9 +202,11 @@ class PadLink:
             ctl = getattr(self.hub, "control", None)
             if ctl:
                 ctl.attach(client)   # pause/start buttons; nothing is sent until one is pressed
+            _hangs["pad_up"] = True
             try:
                 await gone.wait()
             finally:
+                _hangs["pad_up"] = False
                 if ctl:
                     ctl.detach()
             self.hub.add_event("link", "Pad disconnected (asleep or out of range)")

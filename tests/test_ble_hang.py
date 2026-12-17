@@ -51,3 +51,17 @@ def test_watchdog_exits_when_bluez_stays_busy(monkeypatch):
     assert exits == []                         # brief overlaps are normal
     now[0] += 31; ble.note_hang(busy)
     assert exits == [3]
+
+
+def test_watchdog_leaves_a_working_pad_link_alone(monkeypatch):
+    # The strap hanging must not restart the process (and drop the pad) while the pad streams.
+    exits = []
+    monkeypatch.setattr(ble.os, "_exit", lambda c: exits.append(c))
+    monkeypatch.setenv("INVOCATION_ID", "x")
+    ble._hangs.update(n=0, busy_since=None, pad_up=True)
+    for _ in range(5):
+        ble.note_hang(ble.Hung())
+    assert exits == []
+    ble._hangs["pad_up"] = False
+    ble.note_hang(ble.Hung())
+    assert exits == [3]
