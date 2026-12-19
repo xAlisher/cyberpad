@@ -40,6 +40,19 @@ async def ceiling(coro, seconds):
         raise Hung(f"no answer from Bluetooth in {seconds:.0f} s") from None
 SCAN_CEILING_S = 25     # a 10 s scan that hasn't returned after this is hung (seen after laptop sleep)
 
+# Backoff for a device that simply is not there. The pad and the strap are off
+# most of the day, so without this each link sits in a 10 s scan / 2 s gap loop
+# forever -- an ~83% active-scan duty cycle on the one radio. That starves other
+# LE links on the same controller: on 2026-12-19 it was traced as the cause of
+# the MX Master 3S dropping after a long idle and then refusing to reconnect,
+# because an idle mouse stretches its connection interval and starts missing
+# connection events. It is also self-harm -- the "Bluetooth is wedged (calls
+# keep hanging)" restarts this project already logs are the same contention.
+# hrv-daemon.py in tariqa-infra has always done this; the pad loop never did.
+ABSENT_BACKOFF_START = 2.0    # seconds, after the first miss
+ABSENT_BACKOFF_MAX   = 60.0   # worst case before the pad is noticed
+ABSENT_BACKOFF_GROW  = 1.5
+
 
 def radio():
     loop = asyncio.get_running_loop()
@@ -144,13 +157,16 @@ class PadLink:
         first = True
         async with radio():
             await release_stale(lambda n: is_pad_name(n) or (self.address or "?") in n)
+        absent = ABSENT_BACKOFF_START
         while True:
             self.hub.set_conn("scanning" if first else "reconnecting")
             try:
                 device = await self._find()
                 if device is None:
-                    await asyncio.sleep(2)
+                    await asyncio.sleep(absent)
+                    absent = min(absent * ABSENT_BACKOFF_GROW, ABSENT_BACKOFF_MAX)
                     continue
+                absent = ABSENT_BACKOFF_START   # it is here; be eager again
                 await self._session(device)
             except asyncio.CancelledError:
                 raise
@@ -277,6 +293,7 @@ class HeartRateLink:
         first = True
         async with radio():
             await release_stale(lambda n: n.lower().startswith("whoop"))
+        absent = ABSENT_BACKOFF_START
         while True:
             self.hub.set_hr_conn("scanning" if first else "reconnecting")
             try:
@@ -286,8 +303,10 @@ class HeartRateLink:
                     else:
                         device = await ceiling(BleakScanner.find_device_by_filter(looks_like_hr, timeout=10.0), SCAN_CEILING_S)
                 if device is None:
-                    await asyncio.sleep(5)
+                    await asyncio.sleep(absent)
+                    absent = min(absent * ABSENT_BACKOFF_GROW, ABSENT_BACKOFF_MAX)
                     continue
+                absent = ABSENT_BACKOFF_START
                 await self._session(device)
             except asyncio.CancelledError:
                 raise
