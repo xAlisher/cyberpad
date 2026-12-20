@@ -16,7 +16,8 @@
   const todayIso = () => iso(new Date());
   const dateOf = (s) => new Date(`${s}T12:00:00`);
   const mins = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : `${Math.round(s / 60)} min`);
-  const km = (m, scaleMax) => (m >= 1000 || scaleMax >= 2000 ? `${(m / 1000).toFixed(m && m < 10000 ? 1 : 0)} km` : `${Math.round(m)} m`);
+  const km = (m, scaleMax) => (m >= 1000 || scaleMax >= 2000
+    ? `${(m / 1000).toFixed(m >= 10000 ? 0 : Math.round(m) % 100 ? 2 : 1)} km` : `${Math.round(m)} m`);
 
   function niceMax(v, minimum) {
     v = Math.max(v, minimum);
@@ -185,6 +186,17 @@
   new ResizeObserver(() => render()).observe($("graphs"));
 
   render(); loadDay(); loadDays();
-  setInterval(() => { if (st.day === todayIso()) loadDay(); }, 10000);
+  // Follow the calendar: if the view was on "today" when the date changed (midnight, or the laptop
+  // waking up the next morning), move it to the new today. A past day you opened on purpose stays.
+  let shownToday = todayIso();
+  setInterval(() => {
+    const now = todayIso();
+    if (now !== shownToday) {
+      if (st.day === shownToday) { st.day = now; st.hourly = null; render(); }
+      shownToday = now;
+      loadDays();
+    }
+    if (st.day === now) loadDay();
+  }, 10000);
   setInterval(loadDays, 30000);
 })();

@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // Fields that get a tile as soon as the pad sends them; others only once they are non-zero.
-const PRIMARY = ["speed_kmh", "hr_bpm", "elapsed_s", "distance_m", "energy_total_kcal", "steps", "pace_calc"];
+const PRIMARY = ["speed_kmh", "hr_bpm", "elapsed_s", "distance_m", "energy_total_kcal", "steps", "cadence_spm", "music_bpm", "pace_calc"];
 const ORDER = [...PRIMARY, "incline_pct", "heart_rate_bpm", "avg_speed_kmh", "pace_s", "avg_pace_s",
   "elev_gain_pos_m", "elev_gain_neg_m", "energy_per_hour_kcal", "energy_per_min_kcal", "met",
   "remaining_s", "ramp_angle_deg", "force_on_belt_n", "power_w"];
@@ -33,6 +33,8 @@ function fmt(key, f) {
     case "pace_calc": case "pace_s": case "avg_pace_s": return [clock(v), "/km"];
     case "energy_total_kcal": return [num(v), "kcal"];
     case "steps": return [num(v), ""];
+    case "cadence_spm": return [String(v), "steps/min"];
+    case "music_bpm": return [String(v), "BPM"];
     case "incline_pct": return [v.toFixed(1), "%"];
     case "heart_rate_bpm": case "hr_bpm": return [String(v), "bpm"];
     default: return [String(v), f.unit || ""];
@@ -56,7 +58,7 @@ function renderTiles(s) {
       const badge = BADGE[f.source] ? `<span class="badge">${BADGE[f.source]}</span>` : "";
       return `<div class="tile${k === "speed_kmh" ? " hero" : ""}${f.stale ? " dim" : ""}">
         <div class="lab"><span>${esc(f.label)}</span>${badge}</div>
-        <div class="val">${esc(val)}<span class="unit">${esc(unit)}</span></div></div>`;
+        <div class="val">${esc(val)}<span class="unit">${esc(unit)}</span></div>${f.note ? `<div class="note">${esc(f.note)}</div>` : ""}</div>`;
     }).join("");
   }
   $("zeros").hidden = !zeros.length;
@@ -66,7 +68,8 @@ function renderTiles(s) {
   const stale = age !== null && (age > 5 || !["connected", "replay"].includes(s.conn.state));
   $("live").classList.toggle("stale", stale);
   $("stale").hidden = !stale;
-  if (stale) $("stale").textContent = `Last values from ${clock(age)} ago — not live.`;
+  if (stale) $("stale").textContent = age < 3600 ? `Last values from ${clock(age)} ago — not live.`
+    : `Last values from ${when(s.live_updated)} — not live.`;
 }
 
 function when(t) {
@@ -94,6 +97,47 @@ function renderSessions(s) {
     return `<li class="${live ? "live" : ""}"><span class="when">${live ? "now" : when(r.start)}</span>
       <span class="stats">${bits.map((b) => `<span>${esc(b)}</span>`).join("")}</span></li>`;
   }).join("") : `<li class="muted">No walks logged yet.</li>`;
+}
+
+const kmStr = (m) => (m >= 1000 ? `${(m / 1000).toFixed(m >= 100000 ? 0 : m >= 10000 ? 1 : 2)} km` : `${Math.round(m)} m`);
+
+function renderJourneys(s) {
+  const j = s.journeys || {};
+  $("journeys").hidden = !j.today && !j.overall;
+  const cheer = s.just_completed && s.now - s.just_completed.t < 90 ? s.just_completed : null;
+
+  const t = j.today;
+  if (t) {
+    const w = t.walk;
+    const done = t.completed_today.map((d) => `<span>✓ ${esc(d.flag)} ${esc(d.to)}</span>`).join("");
+    $("j-today").classList.toggle("celebrate", !!(cheer && cheer.kind === "walk"));
+    $("j-today").innerHTML = `
+      <div class="jhead"><h2>Today</h2><span class="muted">${kmStr(t.today_m)} walked</span></div>
+      ${cheer && cheer.kind === "walk" ? `<div class="jcheer">🎉 You walked ${esc(cheer.title)}</div>` : ""}
+      <div class="jwhere">${esc(w.flag)} ${esc(w.city)} · walk ${t.number}</div>
+      <div class="jtitle">${esc(w.from)} <span class="arrow">→</span> ${esc(w.to)}</div>
+      <div class="jbar" role="progressbar" aria-valuenow="${Math.floor(t.pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${t.pct.toFixed(1)}%"></i></div>
+      <div class="jstat"><span><b>${Math.floor(t.pct)}%</b></span><span class="muted">${kmStr(t.done_m)} of ${kmStr(t.total_m)} · ${kmStr(t.total_m - t.done_m)} to go</span></div>
+      ${done ? `<div class="jdone">${done}</div>` : ""}
+      <div class="jnote">Next: ${esc(t.next.flag)} ${esc(t.next.city)} · ${esc(t.next.from)} → ${esc(t.next.to)}</div>`;
+  }
+
+  const o = j.overall;
+  if (o) {
+    const g = o.journey;
+    const done = o.done.map((d) => `<span>✓ ${esc(d.emoji || "")} ${esc(d.name)}</span>`).join("");
+    const laps = o.laps ? ` · ${o.laps}× done` : "";
+    $("j-overall").classList.toggle("celebrate", !!(cheer && cheer.kind === "journey"));
+    $("j-overall").innerHTML = `
+      <div class="jhead"><h2>Overall</h2><span class="muted">${kmStr(o.lifetime_m)} in total</span></div>
+      ${cheer && cheer.kind === "journey" ? `<div class="jcheer">🏆 You've walked ${esc(cheer.title)}</div>` : ""}
+      <div class="jwhere">${esc(g.emoji || "")} ${esc(g.where || "")} · journey ${o.done_count + 1} of ${o.of}${laps}</div>
+      <div class="jtitle">${esc(g.name)}</div>
+      <div class="jbar" role="progressbar" aria-valuenow="${Math.floor(o.pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100, o.pct).toFixed(2)}%"></i></div>
+      <div class="jstat"><span><b>${o.pct < 10 ? o.pct.toFixed(1) : Math.floor(o.pct)}%</b></span><span class="muted">${kmStr(o.laps ? o.lifetime_m - o.laps * g.km * 1000 : Math.min(o.lifetime_m, g.km * 1000))} of ${kmStr(g.km * 1000)}</span></div>
+      ${g.blurb ? `<div class="jnote">${esc(g.blurb)}</div>` : ""}
+      ${done ? `<div class="jdone">${done}</div>` : ""}`;
+  }
 }
 
 function renderEvents(s) {
@@ -141,6 +185,7 @@ function renderRaw(s) {
 
 let last = null, version = null;
 function render(s) {
+  window.cpLatest = s;
   if (s.version && version && s.version !== version) { location.reload(); return; }
   version = version || s.version;
   last = s;
@@ -152,7 +197,7 @@ function render(s) {
   hc.dataset.state = hs;
   hc.title = `Heart rate: ${{ off: "off", scanning: "looking for WHOOP / heart-rate strap", connecting: "connecting", connected: `connected to ${s.hr_conn.device}`, reconnecting: "strap out of range · waiting" }[hs] || hs}`;
   $("hrtext").textContent = hs === "connected" ? "♥ WHOOP" : "♥";
-  renderTiles(s); renderSessions(s); renderEvents(s); renderDevice(s); renderRaw(s);
+  renderTiles(s); renderJourneys(s); renderSessions(s); renderEvents(s); renderDevice(s); renderRaw(s);
 }
 if (location.hash === "#raw") document.querySelector(".raw").open = true;
 document.querySelector(".raw").addEventListener("toggle", () => last && renderRaw(last));

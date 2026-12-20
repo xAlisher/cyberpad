@@ -1,13 +1,16 @@
 """Bluetooth link to the pad: find → connect → read → subscribe → wait → reconnect, forever.
 
 READ-ONLY BY DESIGN. This module only ever calls read_gatt_char and start_notify. It never
-calls write_gatt_char, and it deliberately does not even subscribe to the FTMS Control Point
-(0x2AD9), since that channel only carries replies to commands we never send.
-(tests/test_readonly.py fails if a write call is ever added to the package.)
+writes, and it does not subscribe to the FTMS Control Point (0x2AD9). The pause/start buttons
+live in control.py, the only file allowed to write, limited to those two commands
+(tests/test_readonly.py enforces both).
 """
 
 import asyncio
+import contextlib
 import logging
+import os
+import time
 
 from bleak import BleakClient, BleakScanner
 
@@ -18,6 +21,115 @@ log = logging.getLogger("cyberpad.ble")
 NAME_HINTS = ("urtm", "urvo", "urevo", "cyberpad")
 FTMS_SHORT = "1826"
 SKIP_SUBSCRIBE = {"2ad9"}  # FTMS Control Point: never touched
+
+
+# BlueZ refuses a scan or connect while another one is starting ("Operation already in
+# progress"). The pad and heart-rate links take turns through this lock; once connected they
+# run side by side as usual.
+_radio_locks: dict = {}
+
+
+class Hung(Exception):
+    """A Bluetooth call blew past its own timeout (not an ordinary 'device not reachable')."""
+
+
+async def ceiling(coro, seconds):
+    try:
+        return await asyncio.wait_for(coro, seconds)
+    except asyncio.TimeoutError:
+        raise Hung(f"no answer from Bluetooth in {seconds:.0f} s") from None
+SCAN_CEILING_S = 25     # a 10 s scan that hasn't returned after this is hung (seen after laptop sleep)
+
+# Backoff for a device that simply is not there. The pad and the strap are off
+# most of the day, so without this each link sits in a 10 s scan / 2 s gap loop
+# forever -- an ~83% active-scan duty cycle on the one radio. That starves other
+# LE links on the same controller: on 2026-12-19 it was traced as the cause of
+# the MX Master 3S dropping after a long idle and then refusing to reconnect,
+# because an idle mouse stretches its connection interval and starts missing
+# connection events. It is also self-harm -- the "Bluetooth is wedged (calls
+# keep hanging)" restarts this project already logs are the same contention.
+# hrv-daemon.py in tariqa-infra has always done this; the pad loop never did.
+ABSENT_BACKOFF_START = 2.0    # seconds, after the first miss
+ABSENT_BACKOFF_MAX   = 60.0   # worst case before the pad is noticed
+ABSENT_BACKOFF_GROW  = 1.5
+
+
+def radio():
+    loop = asyncio.get_running_loop()
+    return _radio_locks.setdefault(id(loop), asyncio.Lock())
+
+
+@contextlib.asynccontextmanager
+async def connected(device, **kw):
+    client = BleakClient(device, **kw)
+    async with radio():
+        # hard ceiling: after a laptop sleep, BlueZ calls can hang without ever erroring
+        await ceiling(client.connect(), kw.get("timeout", 20.0) + 15)
+    try:
+        yield client
+    finally:
+        with contextlib.suppress(Exception):
+            await client.disconnect()
+
+
+async def _btctl(*args) -> str:
+    proc = await asyncio.create_subprocess_exec("bluetoothctl", *args, stdout=asyncio.subprocess.PIPE,
+                                                stderr=asyncio.subprocess.DEVNULL)
+    out, _ = await asyncio.wait_for(proc.communicate(), timeout=15)
+    return out.decode("utf-8", "replace")
+
+
+async def release_stale(matches) -> list[str]:
+    """If this app crashed while connected, BlueZ keeps the link open with nobody using it, and
+    the device stops advertising, so it can never be found again. On start, drop such leftover
+    links to OUR devices (pad / heart-rate strap) so they advertise again. Only this computer's
+    own connections are listed; a phone's connection is never affected. Not a GATT write."""
+    released = []
+    try:
+        for line in (await _btctl("devices", "Connected")).splitlines():
+            parts = line.split(" ", 2)
+            if len(parts) == 3 and parts[0] == "Device" and matches(parts[2]):
+                await _btctl("disconnect", parts[1])
+                released.append(parts[2])
+    except Exception as e:  # noqa: BLE001 — no bluetoothctl, timeout: just carry on
+        log.info("could not check for leftover connections: %s", e)
+    if released:
+        log.warning("released leftover Bluetooth connection(s): %s", ", ".join(released))
+        await asyncio.sleep(2)
+    return released
+
+
+_hangs = {"n": 0, "busy_since": None, "pad_up": False}
+BUSY_LIMIT_S = 90   # BlueZ answering "InProgress" this long means a scan was left running
+
+
+def note_hang(e) -> None:
+    """Detects a wedged Bluetooth link and, under the autostart service, exits so systemd
+    starts a fresh process (BlueZ drops a dead process's leftover scan). Two signs:
+      * three hung Bluetooth calls in a row;
+      * every call answering "Operation already in progress" for 90 s: a scan cut off by a
+        ceiling never got stopped, and BlueZ refuses every new one until this process ends.
+    Never while the pad is connected and streaming: then the link works, and restarting would
+    drop it just because the heart-rate strap misbehaves. When started by hand, just keep
+    retrying."""
+    busy = "InProgress" in str(e)
+    if busy:
+        _hangs["busy_since"] = _hangs["busy_since"] or time.monotonic()
+    else:
+        _hangs["busy_since"] = None
+    if isinstance(e, Hung):
+        _hangs["n"] += 1
+    elif not busy:
+        _hangs["n"] = 0
+    stuck = _hangs["busy_since"] and time.monotonic() - _hangs["busy_since"] >= BUSY_LIMIT_S
+    if (_hangs["n"] >= 3 or stuck) and not _hangs["pad_up"] and os.environ.get("INVOCATION_ID"):
+        log.error("Bluetooth is wedged (%s); restarting the dashboard process for a fresh link",
+                  "scan left running" if stuck else "calls keep hanging")
+        os._exit(3)
+
+
+def is_pad_name(name: str) -> bool:
+    return any(h in name.lower() for h in NAME_HINTS)
 
 
 def looks_like_pad(device, adv) -> bool:
@@ -36,24 +148,31 @@ class PadLink:
         self.address = address
 
     async def _find(self):
-        if self.address:
-            return await BleakScanner.find_device_by_address(self.address, timeout=10.0)
-        return await BleakScanner.find_device_by_filter(looks_like_pad, timeout=10.0)
+        async with radio():
+            if self.address:
+                return await ceiling(BleakScanner.find_device_by_address(self.address, timeout=10.0), SCAN_CEILING_S)
+            return await ceiling(BleakScanner.find_device_by_filter(looks_like_pad, timeout=10.0), SCAN_CEILING_S)
 
     async def run(self):
         first = True
+        async with radio():
+            await release_stale(lambda n: is_pad_name(n) or (self.address or "?") in n)
+        absent = ABSENT_BACKOFF_START
         while True:
             self.hub.set_conn("scanning" if first else "reconnecting")
             try:
                 device = await self._find()
                 if device is None:
-                    await asyncio.sleep(2)
+                    await asyncio.sleep(absent)
+                    absent = min(absent * ABSENT_BACKOFF_GROW, ABSENT_BACKOFF_MAX)
                     continue
+                absent = ABSENT_BACKOFF_START   # it is here; be eager again
                 await self._session(device)
             except asyncio.CancelledError:
                 raise
             except Exception as e:  # noqa: BLE001 — any BLE error → retry
-                log.warning("link error: %s", e)
+                log.warning("link error: %s %s", type(e).__name__, e)
+                note_hang(e)
                 self.hub.add_event("link", f"Connection problem: {e}")
             first = False
             self.hub.on_disconnect()
@@ -63,7 +182,7 @@ class PadLink:
         gone = asyncio.Event()
         name = device.name or device.address
         self.hub.set_conn("connecting", device=name, address=device.address)
-        async with BleakClient(device, timeout=20.0, disconnected_callback=lambda _c: gone.set()) as client:
+        async with connected(device, timeout=20.0, disconnected_callback=lambda _c: gone.set()) as client:
             table = []
             for svc in client.services:
                 for ch in svc.characteristics:
@@ -94,8 +213,18 @@ class PadLink:
                             log.info("subscribe %s failed: %s", ch.uuid, e)
 
             self.hub.set_conn("connected", device=name, address=device.address)
+            _hangs["n"], _hangs["busy_since"] = 0, None
             self.hub.add_event("link", f"Connected to {name}")
-            await gone.wait()
+            ctl = getattr(self.hub, "control", None)
+            if ctl:
+                ctl.attach(client)   # pause/start buttons; nothing is sent until one is pressed
+            _hangs["pad_up"] = True
+            try:
+                await gone.wait()
+            finally:
+                _hangs["pad_up"] = False
+                if ctl:
+                    ctl.detach()
             self.hub.add_event("link", "Pad disconnected (asleep or out of range)")
 
     def _cb(self, uuid):
@@ -162,21 +291,28 @@ class HeartRateLink:
 
     async def run(self):
         first = True
+        async with radio():
+            await release_stale(lambda n: n.lower().startswith("whoop"))
+        absent = ABSENT_BACKOFF_START
         while True:
             self.hub.set_hr_conn("scanning" if first else "reconnecting")
             try:
-                if self.address:
-                    device = await BleakScanner.find_device_by_address(self.address, timeout=10.0)
-                else:
-                    device = await BleakScanner.find_device_by_filter(looks_like_hr, timeout=10.0)
+                async with radio():
+                    if self.address:
+                        device = await ceiling(BleakScanner.find_device_by_address(self.address, timeout=10.0), SCAN_CEILING_S)
+                    else:
+                        device = await ceiling(BleakScanner.find_device_by_filter(looks_like_hr, timeout=10.0), SCAN_CEILING_S)
                 if device is None:
-                    await asyncio.sleep(5)
+                    await asyncio.sleep(absent)
+                    absent = min(absent * ABSENT_BACKOFF_GROW, ABSENT_BACKOFF_MAX)
                     continue
+                absent = ABSENT_BACKOFF_START
                 await self._session(device)
             except asyncio.CancelledError:
                 raise
             except Exception as e:  # noqa: BLE001
-                log.warning("heart-rate link error: %s", e)
+                log.warning("heart-rate link error: %s %s", type(e).__name__, e)
+                note_hang(e)
             first = False
             await asyncio.sleep(5)
 
@@ -184,7 +320,7 @@ class HeartRateLink:
         gone = asyncio.Event()
         name = device.name or device.address
         self.hub.set_hr_conn("connecting", device=name, address=device.address)
-        async with BleakClient(device, timeout=20.0, disconnected_callback=lambda _c: gone.set()) as client:
+        async with connected(device, timeout=30.0, disconnected_callback=lambda _c: gone.set()) as client:
             hrm = battery = None
             for svc in client.services:
                 for ch in svc.characteristics:
@@ -210,6 +346,7 @@ class HeartRateLink:
                     pass
             await client.start_notify(hrm, lambda _s, d: self.hub.on_hr(bytes(d)))
             self.hub.set_hr_conn("connected", device=name, address=device.address)
+            _hangs["n"], _hangs["busy_since"] = 0, None
             self.hub.add_event("hr", f"Heart rate connected: {name}")
             await gone.wait()
             self.hub.add_event("hr", "Heart rate disconnected")

@@ -1,0 +1,947 @@
+[
+ {
+  "city": "Paris",
+  "flag": "🇫🇷",
+  "from": "Louvre",
+  "to": "Eiffel Tower",
+  "km": 3.75
+ },
+ {
+  "city": "Paris",
+  "flag": "🇫🇷",
+  "from": "Notre-Dame",
+  "to": "Sacré-Cœur",
+  "km": 4.44
+ },
+ {
+  "city": "Paris",
+  "flag": "🇫🇷",
+  "from": "Arc de Triomphe",
+  "to": "Place de la Concorde",
+  "km": 2.19
+ },
+ {
+  "city": "Paris",
+  "flag": "🇫🇷",
+  "from": "Panthéon",
+  "to": "Musée d'Orsay",
+  "km": 2.44
+ },
+ {
+  "city": "Paris",
+  "flag": "🇫🇷",
+  "from": "Centre Pompidou",
+  "to": "Père Lachaise Cemetery",
+  "km": 3.53
+ },
+ {
+  "city": "London",
+  "flag": "🇬🇧",
+  "from": "Big Ben",
+  "to": "Tower Bridge",
+  "km": 4.01
+ },
+ {
+  "city": "London",
+  "flag": "🇬🇧",
+  "from": "Buckingham Palace",
+  "to": "British Museum",
+  "km": 2.61
+ },
+ {
+  "city": "London",
+  "flag": "🇬🇧",
+  "from": "St Paul's Cathedral",
+  "to": "Tate Modern",
+  "km": 0.96
+ },
+ {
+  "city": "London",
+  "flag": "🇬🇧",
+  "from": "Trafalgar Square",
+  "to": "Camden Market",
+  "km": 4.56
+ },
+ {
+  "city": "London",
+  "flag": "🇬🇧",
+  "from": "Hyde Park Corner",
+  "to": "Notting Hill Gate",
+  "km": 3.62
+ },
+ {
+  "city": "London",
+  "flag": "🇬🇧",
+  "from": "Greenwich Observatory",
+  "to": "Canary Wharf",
+  "km": 4.46
+ },
+ {
+  "city": "New York",
+  "flag": "🇺🇸",
+  "from": "DUMBO, over the Brooklyn Bridge",
+  "to": "City Hall",
+  "km": 2.4
+ },
+ {
+  "city": "New York",
+  "flag": "🇺🇸",
+  "from": "Times Square",
+  "to": "Bethesda Fountain, Central Park",
+  "km": 2.33
+ },
+ {
+  "city": "New York",
+  "flag": "🇺🇸",
+  "from": "Empire State Building",
+  "to": "Washington Square Park",
+  "km": 2.26
+ },
+ {
+  "city": "New York",
+  "flag": "🇺🇸",
+  "from": "High Line, Gansevoort St",
+  "to": "Hudson Yards",
+  "km": 1.81
+ },
+ {
+  "city": "New York",
+  "flag": "🇺🇸",
+  "from": "Charging Bull",
+  "to": "One World Trade Center",
+  "km": 0.97
+ },
+ {
+  "city": "New York",
+  "flag": "🇺🇸",
+  "from": "The Met",
+  "to": "Natural History Museum",
+  "km": 1.54
+ },
+ {
+  "city": "Rome",
+  "flag": "🇮🇹",
+  "from": "Colosseum",
+  "to": "Trevi Fountain",
+  "km": 1.8
+ },
+ {
+  "city": "Rome",
+  "flag": "🇮🇹",
+  "from": "Pantheon",
+  "to": "St Peter's Basilica",
+  "km": 2.39
+ },
+ {
+  "city": "Rome",
+  "flag": "🇮🇹",
+  "from": "Spanish Steps",
+  "to": "Piazza Navona",
+  "km": 1.35
+ },
+ {
+  "city": "Rome",
+  "flag": "🇮🇹",
+  "from": "Circus Maximus",
+  "to": "Santa Maria in Trastevere",
+  "km": 1.44
+ },
+ {
+  "city": "Barcelona",
+  "flag": "🇪🇸",
+  "from": "Sagrada Família",
+  "to": "Park Güell",
+  "km": 2.99
+ },
+ {
+  "city": "Barcelona",
+  "flag": "🇪🇸",
+  "from": "Plaça de Catalunya",
+  "to": "Columbus Monument, down La Rambla",
+  "km": 1.48
+ },
+ {
+  "city": "Barcelona",
+  "flag": "🇪🇸",
+  "from": "Casa Batlló",
+  "to": "Barceloneta Beach",
+  "km": 3.19
+ },
+ {
+  "city": "Barcelona",
+  "flag": "🇪🇸",
+  "from": "Camp Nou",
+  "to": "Montjuïc Castle",
+  "km": 6.01
+ },
+ {
+  "city": "Amsterdam",
+  "flag": "🇳🇱",
+  "from": "Rijksmuseum",
+  "to": "Anne Frank House",
+  "km": 1.96
+ },
+ {
+  "city": "Amsterdam",
+  "flag": "🇳🇱",
+  "from": "Centraal Station",
+  "to": "Vondelpark",
+  "km": 3.64
+ },
+ {
+  "city": "Berlin",
+  "flag": "🇩🇪",
+  "from": "Brandenburg Gate",
+  "to": "TV Tower, Alexanderplatz",
+  "km": 2.37
+ },
+ {
+  "city": "Berlin",
+  "flag": "🇩🇪",
+  "from": "Checkpoint Charlie",
+  "to": "East Side Gallery",
+  "km": 4.2
+ },
+ {
+  "city": "Berlin",
+  "flag": "🇩🇪",
+  "from": "Reichstag",
+  "to": "Victory Column",
+  "km": 2.1
+ },
+ {
+  "city": "Prague",
+  "flag": "🇨🇿",
+  "from": "Old Town Square",
+  "to": "Prague Castle, over Charles Bridge",
+  "km": 1.9
+ },
+ {
+  "city": "Prague",
+  "flag": "🇨🇿",
+  "from": "Charles Bridge",
+  "to": "Vyšehrad",
+  "km": 2.84
+ },
+ {
+  "city": "Vienna",
+  "flag": "🇦🇹",
+  "from": "St. Stephen's Cathedral",
+  "to": "Schönbrunn Palace",
+  "km": 6.15
+ },
+ {
+  "city": "Vienna",
+  "flag": "🇦🇹",
+  "from": "Hofburg",
+  "to": "Prater Giant Ferris Wheel",
+  "km": 3.1
+ },
+ {
+  "city": "Budapest",
+  "flag": "🇭🇺",
+  "from": "Parliament",
+  "to": "Buda Castle",
+  "km": 1.98
+ },
+ {
+  "city": "Budapest",
+  "flag": "🇭🇺",
+  "from": "Chain Bridge",
+  "to": "Heroes' Square",
+  "km": 3.14
+ },
+ {
+  "city": "Istanbul",
+  "flag": "🇹🇷",
+  "from": "Hagia Sophia",
+  "to": "Grand Bazaar",
+  "km": 1.33
+ },
+ {
+  "city": "Istanbul",
+  "flag": "🇹🇷",
+  "from": "Blue Mosque",
+  "to": "Galata Tower",
+  "km": 2.85
+ },
+ {
+  "city": "Athens",
+  "flag": "🇬🇷",
+  "from": "Acropolis",
+  "to": "Panathenaic Stadium",
+  "km": 2.0
+ },
+ {
+  "city": "Athens",
+  "flag": "🇬🇷",
+  "from": "Syntagma Square",
+  "to": "Lycabettus Hill",
+  "km": 1.58
+ },
+ {
+  "city": "Lisbon",
+  "flag": "🇵🇹",
+  "from": "Praça do Comércio",
+  "to": "Belém Tower",
+  "km": 7.65
+ },
+ {
+  "city": "Lisbon",
+  "flag": "🇵🇹",
+  "from": "São Jorge Castle",
+  "to": "Miradouro de São Pedro de Alcântara",
+  "km": 1.72
+ },
+ {
+  "city": "Madrid",
+  "flag": "🇪🇸",
+  "from": "Puerta del Sol",
+  "to": "Prado Museum",
+  "km": 1.25
+ },
+ {
+  "city": "Madrid",
+  "flag": "🇪🇸",
+  "from": "Royal Palace",
+  "to": "Crystal Palace, Retiro Park",
+  "km": 3.33
+ },
+ {
+  "city": "Venice",
+  "flag": "🇮🇹",
+  "from": "Santa Lucia station",
+  "to": "Rialto Bridge",
+  "km": 1.62
+ },
+ {
+  "city": "Venice",
+  "flag": "🇮🇹",
+  "from": "Rialto Bridge",
+  "to": "St Mark's Square",
+  "km": 0.58
+ },
+ {
+  "city": "Florence",
+  "flag": "🇮🇹",
+  "from": "Duomo",
+  "to": "Ponte Vecchio",
+  "km": 0.68
+ },
+ {
+  "city": "Florence",
+  "flag": "🇮🇹",
+  "from": "Ponte Vecchio",
+  "to": "Piazzale Michelangelo",
+  "km": 1.44
+ },
+ {
+  "city": "Edinburgh",
+  "flag": "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+  "from": "Edinburgh Castle",
+  "to": "Holyrood Palace, down the Royal Mile",
+  "km": 2.4
+ },
+ {
+  "city": "Dublin",
+  "flag": "🇮🇪",
+  "from": "Trinity College",
+  "to": "Guinness Storehouse",
+  "km": 2.44
+ },
+ {
+  "city": "Copenhagen",
+  "flag": "🇩🇰",
+  "from": "Tivoli Gardens",
+  "to": "The Little Mermaid",
+  "km": 3.37
+ },
+ {
+  "city": "Copenhagen",
+  "flag": "🇩🇰",
+  "from": "Nyhavn",
+  "to": "Christiania",
+  "km": 1.24
+ },
+ {
+  "city": "Stockholm",
+  "flag": "🇸🇪",
+  "from": "Royal Palace, Gamla Stan",
+  "to": "Vasa Museum",
+  "km": 1.94
+ },
+ {
+  "city": "Oslo",
+  "flag": "🇳🇴",
+  "from": "Opera House",
+  "to": "Vigeland Park",
+  "km": 4.28
+ },
+ {
+  "city": "Helsinki",
+  "flag": "🇫🇮",
+  "from": "Helsinki Cathedral",
+  "to": "Temppeliaukio Rock Church",
+  "km": 1.99
+ },
+ {
+  "city": "Moscow",
+  "flag": "🇷🇺",
+  "from": "Red Square",
+  "to": "Gorky Park",
+  "km": 3.54
+ },
+ {
+  "city": "St Petersburg",
+  "flag": "🇷🇺",
+  "from": "Hermitage",
+  "to": "Church of the Savior on Spilled Blood",
+  "km": 1.18
+ },
+ {
+  "city": "Kraków",
+  "flag": "🇵🇱",
+  "from": "Main Market Square",
+  "to": "Wawel Castle",
+  "km": 1.04
+ },
+ {
+  "city": "Warsaw",
+  "flag": "🇵🇱",
+  "from": "Old Town Market Square",
+  "to": "Palace of Culture and Science",
+  "km": 2.71
+ },
+ {
+  "city": "Brussels",
+  "flag": "🇧🇪",
+  "from": "Grand-Place",
+  "to": "Atomium",
+  "km": 6.53
+ },
+ {
+  "city": "Bruges",
+  "flag": "🇧🇪",
+  "from": "Market Square",
+  "to": "Minnewater",
+  "km": 1.06
+ },
+ {
+  "city": "Munich",
+  "flag": "🇩🇪",
+  "from": "Marienplatz",
+  "to": "Chinese Tower, English Garden",
+  "km": 2.94
+ },
+ {
+  "city": "Hamburg",
+  "flag": "🇩🇪",
+  "from": "Elbphilharmonie",
+  "to": "Hamburg Rathaus",
+  "km": 1.62
+ },
+ {
+  "city": "Cologne",
+  "flag": "🇩🇪",
+  "from": "Cologne Cathedral",
+  "to": "Chocolate Museum",
+  "km": 1.55
+ },
+ {
+  "city": "Zurich",
+  "flag": "🇨🇭",
+  "from": "Hauptbahnhof",
+  "to": "Lake Zurich, Bürkliplatz",
+  "km": 1.53
+ },
+ {
+  "city": "Geneva",
+  "flag": "🇨🇭",
+  "from": "Jet d'Eau",
+  "to": "Palais des Nations",
+  "km": 3.93
+ },
+ {
+  "city": "Salzburg",
+  "flag": "🇦🇹",
+  "from": "Mozart's Birthplace",
+  "to": "Mirabell Gardens",
+  "km": 0.84
+ },
+ {
+  "city": "Kyiv",
+  "flag": "🇺🇦",
+  "from": "Maidan Nezalezhnosti",
+  "to": "Kyiv Pechersk Lavra",
+  "km": 3.47
+ },
+ {
+  "city": "Tallinn",
+  "flag": "🇪🇪",
+  "from": "Town Hall Square",
+  "to": "Kadriorg Palace",
+  "km": 2.84
+ },
+ {
+  "city": "Vilnius",
+  "flag": "🇱🇹",
+  "from": "Gediminas Tower",
+  "to": "Gates of Dawn",
+  "km": 2.03
+ },
+ {
+  "city": "Split",
+  "flag": "🇭🇷",
+  "from": "Diocletian's Palace",
+  "to": "Marjan Hill viewpoint",
+  "km": 1.1
+ },
+ {
+  "city": "Santorini",
+  "flag": "🇬🇷",
+  "from": "Fira",
+  "to": "Oia, along the caldera",
+  "km": 9.99
+ },
+ {
+  "city": "Seville",
+  "flag": "🇪🇸",
+  "from": "Seville Cathedral",
+  "to": "Plaza de España",
+  "km": 1.74
+ },
+ {
+  "city": "Porto",
+  "flag": "🇵🇹",
+  "from": "Ribeira",
+  "to": "Livraria Lello",
+  "km": 0.91
+ },
+ {
+  "city": "Naples",
+  "flag": "🇮🇹",
+  "from": "Piazza del Plebiscito",
+  "to": "Castel Sant'Elmo",
+  "km": 2.15
+ },
+ {
+  "city": "Milan",
+  "flag": "🇮🇹",
+  "from": "Duomo di Milano",
+  "to": "Sforza Castle",
+  "km": 1.4
+ },
+ {
+  "city": "Pisa",
+  "flag": "🇮🇹",
+  "from": "Pisa Centrale",
+  "to": "Leaning Tower",
+  "km": 1.83
+ },
+ {
+  "city": "Nice",
+  "flag": "🇫🇷",
+  "from": "Hotel Negresco",
+  "to": "Castle Hill",
+  "km": 2.15
+ },
+ {
+  "city": "Monaco",
+  "flag": "🇲🇨",
+  "from": "Monte Carlo Casino",
+  "to": "Prince's Palace",
+  "km": 1.69
+ },
+ {
+  "city": "Reykjavík",
+  "flag": "🇮🇸",
+  "from": "Hallgrímskirkja",
+  "to": "Harpa",
+  "km": 1.29
+ },
+ {
+  "city": "Tokyo",
+  "flag": "🇯🇵",
+  "from": "Shibuya Crossing",
+  "to": "Meiji Shrine",
+  "km": 2.26
+ },
+ {
+  "city": "Tokyo",
+  "flag": "🇯🇵",
+  "from": "Tokyo Station",
+  "to": "Imperial Palace East Gardens",
+  "km": 1.82
+ },
+ {
+  "city": "Tokyo",
+  "flag": "🇯🇵",
+  "from": "Senso-ji",
+  "to": "Tokyo Skytree",
+  "km": 1.75
+ },
+ {
+  "city": "Tokyo",
+  "flag": "🇯🇵",
+  "from": "Tokyo Tower",
+  "to": "Roppongi Hills",
+  "km": 1.83
+ },
+ {
+  "city": "Kyoto",
+  "flag": "🇯🇵",
+  "from": "Kiyomizu-dera",
+  "to": "Yasaka Shrine, Gion",
+  "km": 1.57
+ },
+ {
+  "city": "Kyoto",
+  "flag": "🇯🇵",
+  "from": "Kinkaku-ji",
+  "to": "Ryoan-ji",
+  "km": 1.92
+ },
+ {
+  "city": "Kyoto",
+  "flag": "🇯🇵",
+  "from": "Togetsukyo Bridge",
+  "to": "Arashiyama Bamboo Grove",
+  "km": 1.1
+ },
+ {
+  "city": "Osaka",
+  "flag": "🇯🇵",
+  "from": "Osaka Castle",
+  "to": "Dotonbori",
+  "km": 4.32
+ },
+ {
+  "city": "Nara",
+  "flag": "🇯🇵",
+  "from": "Todai-ji",
+  "to": "Kasuga Taisha",
+  "km": 1.61
+ },
+ {
+  "city": "Hiroshima",
+  "flag": "🇯🇵",
+  "from": "Atomic Bomb Dome",
+  "to": "Hiroshima Castle",
+  "km": 1.43
+ },
+ {
+  "city": "Seoul",
+  "flag": "🇰🇷",
+  "from": "Gyeongbokgung Palace",
+  "to": "N Seoul Tower",
+  "km": 4.36
+ },
+ {
+  "city": "Beijing",
+  "flag": "🇨🇳",
+  "from": "Tiananmen Square",
+  "to": "Jingshan Park",
+  "km": 2.81
+ },
+ {
+  "city": "Hong Kong",
+  "flag": "🇭🇰",
+  "from": "Star Ferry, Tsim Sha Tsui",
+  "to": "Temple Street Night Market",
+  "km": 1.88
+ },
+ {
+  "city": "Taipei",
+  "flag": "🇹🇼",
+  "from": "Taipei 101",
+  "to": "Elephant Mountain",
+  "km": 2.15
+ },
+ {
+  "city": "Singapore",
+  "flag": "🇸🇬",
+  "from": "Merlion",
+  "to": "Gardens by the Bay",
+  "km": 2.24
+ },
+ {
+  "city": "Singapore",
+  "flag": "🇸🇬",
+  "from": "Raffles Hotel",
+  "to": "Buddha Tooth Relic Temple",
+  "km": 2.39
+ },
+ {
+  "city": "Kuala Lumpur",
+  "flag": "🇲🇾",
+  "from": "Petronas Towers",
+  "to": "Merdeka Square",
+  "km": 2.9
+ },
+ {
+  "city": "Bangkok",
+  "flag": "🇹🇭",
+  "from": "Grand Palace",
+  "to": "Khao San Road",
+  "km": 1.61
+ },
+ {
+  "city": "Hanoi",
+  "flag": "🇻🇳",
+  "from": "Hoan Kiem Lake",
+  "to": "Temple of Literature",
+  "km": 2.41
+ },
+ {
+  "city": "Siem Reap",
+  "flag": "🇰🇭",
+  "from": "Angkor Wat",
+  "to": "Bayon Temple",
+  "km": 4.54
+ },
+ {
+  "city": "Ubud",
+  "flag": "🇮🇩",
+  "from": "Sacred Monkey Forest",
+  "to": "Ubud Palace",
+  "km": 1.56
+ },
+ {
+  "city": "Mumbai",
+  "flag": "🇮🇳",
+  "from": "Gateway of India",
+  "to": "Chhatrapati Shivaji Terminus",
+  "km": 2.22
+ },
+ {
+  "city": "Agra",
+  "flag": "🇮🇳",
+  "from": "Taj Mahal",
+  "to": "Agra Fort",
+  "km": 3.06
+ },
+ {
+  "city": "Varanasi",
+  "flag": "🇮🇳",
+  "from": "Dashashwamedh Ghat",
+  "to": "Assi Ghat, along the Ganges",
+  "km": 2.01
+ },
+ {
+  "city": "Dubai",
+  "flag": "🇦🇪",
+  "from": "Burj Khalifa",
+  "to": "Museum of the Future",
+  "km": 3.82
+ },
+ {
+  "city": "Jerusalem",
+  "flag": "🇮🇱",
+  "from": "Jaffa Gate",
+  "to": "Mount of Olives",
+  "km": 2.02
+ },
+ {
+  "city": "Giza",
+  "flag": "🇪🇬",
+  "from": "Grand Egyptian Museum",
+  "to": "Great Pyramid",
+  "km": 2.52
+ },
+ {
+  "city": "Marrakech",
+  "flag": "🇲🇦",
+  "from": "Jemaa el-Fnaa",
+  "to": "Jardin Majorelle",
+  "km": 2.92
+ },
+ {
+  "city": "Cape Town",
+  "flag": "🇿🇦",
+  "from": "V&A Waterfront",
+  "to": "Company's Garden",
+  "km": 3.26
+ },
+ {
+  "city": "Sydney",
+  "flag": "🇦🇺",
+  "from": "Bondi Beach",
+  "to": "Coogee Beach, on the coastal walk",
+  "km": 4.95
+ },
+ {
+  "city": "Melbourne",
+  "flag": "🇦🇺",
+  "from": "Flinders Street Station",
+  "to": "Royal Botanic Gardens",
+  "km": 2.27
+ },
+ {
+  "city": "Auckland",
+  "flag": "🇳🇿",
+  "from": "Sky Tower",
+  "to": "Mount Eden summit",
+  "km": 3.76
+ },
+ {
+  "city": "Wellington",
+  "flag": "🇳🇿",
+  "from": "Te Papa",
+  "to": "Mount Victoria Lookout",
+  "km": 2.25
+ },
+ {
+  "city": "Rio de Janeiro",
+  "flag": "🇧🇷",
+  "from": "Leme",
+  "to": "Copacabana Fort, the length of the beach",
+  "km": 3.77
+ },
+ {
+  "city": "Buenos Aires",
+  "flag": "🇦🇷",
+  "from": "Obelisco",
+  "to": "Caminito, La Boca",
+  "km": 5.26
+ },
+ {
+  "city": "Cusco",
+  "flag": "🇵🇪",
+  "from": "Plaza de Armas",
+  "to": "Sacsayhuamán",
+  "km": 1.35
+ },
+ {
+  "city": "Cartagena",
+  "flag": "🇨🇴",
+  "from": "Clock Tower",
+  "to": "Castillo San Felipe",
+  "km": 1.65
+ },
+ {
+  "city": "Mexico City",
+  "flag": "🇲🇽",
+  "from": "Zócalo",
+  "to": "Angel of Independence",
+  "km": 4.02
+ },
+ {
+  "city": "Havana",
+  "flag": "🇨🇺",
+  "from": "El Capitolio",
+  "to": "Plaza de la Catedral",
+  "km": 1.39
+ },
+ {
+  "city": "San Francisco",
+  "flag": "🇺🇸",
+  "from": "Ferry Building",
+  "to": "Coit Tower",
+  "km": 2.18
+ },
+ {
+  "city": "San Francisco",
+  "flag": "🇺🇸",
+  "from": "Pier 39",
+  "to": "Lombard Street",
+  "km": 1.5
+ },
+ {
+  "city": "San Francisco",
+  "flag": "🇺🇸",
+  "from": "Golden Gate Bridge, south end",
+  "to": "Vista Point, north end",
+  "km": 3.05
+ },
+ {
+  "city": "Los Angeles",
+  "flag": "🇺🇸",
+  "from": "Hollywood & Highland",
+  "to": "Griffith Observatory",
+  "km": 5.24
+ },
+ {
+  "city": "Los Angeles",
+  "flag": "🇺🇸",
+  "from": "Santa Monica Pier",
+  "to": "Venice Beach",
+  "km": 4.16
+ },
+ {
+  "city": "Washington, D.C.",
+  "flag": "🇺🇸",
+  "from": "Lincoln Memorial",
+  "to": "US Capitol, along the National Mall",
+  "km": 4.05
+ },
+ {
+  "city": "Boston",
+  "flag": "🇺🇸",
+  "from": "Boston Common",
+  "to": "Bunker Hill Monument, on the Freedom Trail",
+  "km": 2.9
+ },
+ {
+  "city": "Seattle",
+  "flag": "🇺🇸",
+  "from": "Pike Place Market",
+  "to": "Space Needle",
+  "km": 1.66
+ },
+ {
+  "city": "New Orleans",
+  "flag": "🇺🇸",
+  "from": "Jackson Square",
+  "to": "Lafayette Cemetery, Garden District",
+  "km": 4.38
+ },
+ {
+  "city": "Las Vegas",
+  "flag": "🇺🇸",
+  "from": "Welcome to Las Vegas sign",
+  "to": "Bellagio Fountains",
+  "km": 3.96
+ },
+ {
+  "city": "Philadelphia",
+  "flag": "🇺🇸",
+  "from": "Liberty Bell",
+  "to": "Rocky Steps",
+  "km": 3.71
+ },
+ {
+  "city": "Miami Beach",
+  "flag": "🇺🇸",
+  "from": "Lummus Park",
+  "to": "South Pointe Pier",
+  "km": 2.04
+ },
+ {
+  "city": "Honolulu",
+  "flag": "🇺🇸",
+  "from": "Duke Kahanamoku Statue, Waikiki",
+  "to": "Diamond Head Crater",
+  "km": 4.31
+ },
+ {
+  "city": "Toronto",
+  "flag": "🇨🇦",
+  "from": "CN Tower",
+  "to": "Casa Loma",
+  "km": 4.94
+ },
+ {
+  "city": "Montreal",
+  "flag": "🇨🇦",
+  "from": "Notre-Dame Basilica",
+  "to": "Mount Royal Chalet",
+  "km": 3.37
+ },
+ {
+  "city": "Quebec City",
+  "flag": "🇨🇦",
+  "from": "Château Frontenac",
+  "to": "Plains of Abraham",
+  "km": 1.65
+ }
+]

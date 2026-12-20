@@ -1,0 +1,402 @@
+[
+ {
+  "name": "parkrun",
+  "km": 5,
+  "where": "Parks worldwide",
+  "emoji": "🌳",
+  "blurb": "The free weekly 5 km run, walk or jog",
+  "source": "https://www.parkrun.com/about/"
+ },
+ {
+  "name": "10K road race",
+  "km": 10,
+  "where": "Road race",
+  "emoji": "🎽",
+  "blurb": "10 km by definition",
+  "source": "https://en.wikipedia.org/wiki/10K_run"
+ },
+ {
+  "name": "Half marathon",
+  "km": 21.1,
+  "where": "Road race",
+  "emoji": "🏃",
+  "blurb": "21.0975 km by definition",
+  "source": "https://en.wikipedia.org/wiki/Half_marathon"
+ },
+ {
+  "name": "Length of Manhattan Island",
+  "km": 21.6,
+  "where": "New York, USA",
+  "emoji": "🗽",
+  "blurb": "13.4 miles from the northern tip to the Battery",
+  "source": "https://en.wikipedia.org/wiki/Manhattan"
+ },
+ {
+  "name": "Strait of Dover (swim it)",
+  "km": 33.2,
+  "where": "England–France",
+  "emoji": "🏊",
+  "blurb": "Shortest Channel crossing, South Foreland to Cap Gris-Nez",
+  "source": "https://en.wikipedia.org/wiki/Strait_of_Dover"
+ },
+ {
+  "name": "Kumano Kodō Nakahechi",
+  "km": 38,
+  "where": "Japan",
+  "emoji": "⛩️",
+  "blurb": "Takijiri-oji to Kumano Hongū Taisha, 17 km + 21 km",
+  "source": "https://www.tb-kumano.jp/en/kumano-kodo/nakahechi/"
+ },
+ {
+  "name": "Classic Inca Trail",
+  "km": 42,
+  "where": "Peru",
+  "emoji": "🦙",
+  "blurb": "Stone Inca path ending at Machu Picchu",
+  "source": "https://en.wikipedia.org/wiki/Inca_Trail_to_Machu_Picchu"
+ },
+ {
+  "name": "Marathon",
+  "km": 42.2,
+  "where": "Road race",
+  "emoji": "🏅",
+  "blurb": "42.195 km by definition",
+  "source": "https://en.wikipedia.org/wiki/Marathon"
+ },
+ {
+  "name": "Milford Track",
+  "km": 53.5,
+  "where": "New Zealand",
+  "emoji": "🏞️",
+  "blurb": "Great Walk through Fiordland to Milford Sound",
+  "source": "https://en.wikipedia.org/wiki/Milford_Track"
+ },
+ {
+  "name": "Laugavegur Trail",
+  "km": 55,
+  "where": "Iceland",
+  "emoji": "🌋",
+  "blurb": "Landmannalaugar to Þórsmörk through volcanic terrain",
+  "source": "https://en.wikipedia.org/wiki/Laugavegur"
+ },
+ {
+  "name": "Overland Track",
+  "km": 65,
+  "where": "Tasmania, Australia",
+  "emoji": "🏔️",
+  "blurb": "Cradle Mountain to Lake St Clair",
+  "source": "https://en.wikipedia.org/wiki/Overland_Track"
+ },
+ {
+  "name": "West Coast Trail",
+  "km": 75,
+  "where": "British Columbia, Canada",
+  "emoji": "🌊",
+  "blurb": "Former lifesaving trail on Vancouver Island's coast",
+  "source": "https://en.wikipedia.org/wiki/West_Coast_Trail"
+ },
+ {
+  "name": "Panama Canal",
+  "km": 82,
+  "where": "Panama",
+  "emoji": "🚢",
+  "blurb": "Walk the length of the Atlantic–Pacific shortcut",
+  "source": "https://en.wikipedia.org/wiki/Panama_Canal"
+ },
+ {
+  "name": "Comrades Marathon",
+  "km": 88,
+  "where": "South Africa",
+  "emoji": "🇿🇦",
+  "blurb": "Durban–Pietermaritzburg ultra; course length varies",
+  "source": "https://en.wikipedia.org/wiki/Comrades_Marathon"
+ },
+ {
+  "name": "London 2 Brighton Challenge",
+  "km": 100,
+  "where": "England",
+  "emoji": "🎡",
+  "blurb": "Richmond to Brighton Racecourse in one go",
+  "source": "https://www.ultrachallenge.com/london-2-brighton-challenge/"
+ },
+ {
+  "name": "Great Glen Way",
+  "km": 125,
+  "where": "Scotland",
+  "emoji": "🦕",
+  "blurb": "Fort William to Inverness, past Loch Ness",
+  "source": "https://en.wikipedia.org/wiki/Great_Glen_Way"
+ },
+ {
+  "name": "Hadrian's Wall Path",
+  "km": 135,
+  "where": "England",
+  "emoji": "🏰",
+  "blurb": "Coast to coast along the Roman frontier",
+  "source": "https://en.wikipedia.org/wiki/Hadrian%27s_Wall_Path"
+ },
+ {
+  "name": "West Highland Way",
+  "km": 154,
+  "where": "Scotland",
+  "emoji": "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+  "blurb": "Milngavie to Fort William via Loch Lomond",
+  "source": "https://en.wikipedia.org/wiki/West_Highland_Way"
+ },
+ {
+  "name": "South Downs Way",
+  "km": 161,
+  "where": "England",
+  "emoji": "🐑",
+  "blurb": "100 miles of chalk downs, Winchester to Eastbourne",
+  "source": "https://en.wikipedia.org/wiki/South_Downs_Way"
+ },
+ {
+  "name": "Cotswold Way",
+  "km": 164,
+  "where": "England",
+  "emoji": "🏡",
+  "blurb": "Chipping Campden to Bath along the Cotswold edge",
+  "source": "https://en.wikipedia.org/wiki/Cotswold_Way"
+ },
+ {
+  "name": "Tour du Mont Blanc",
+  "km": 165,
+  "where": "France, Italy, Switzerland",
+  "emoji": "🏔️",
+  "blurb": "Loop around the Mont Blanc massif, 3 countries",
+  "source": "https://en.wikipedia.org/wiki/Tour_du_Mont_Blanc"
+ },
+ {
+  "name": "GR20",
+  "km": 180,
+  "where": "Corsica, France",
+  "emoji": "🧗",
+  "blurb": "North–south traverse of Corsica's mountains",
+  "source": "https://en.wikipedia.org/wiki/GR_20"
+ },
+ {
+  "name": "Larapinta Trail",
+  "km": 223,
+  "where": "Northern Territory, Australia",
+  "emoji": "🦘",
+  "blurb": "Alice Springs to Mount Sonder, West MacDonnell Ranges",
+  "source": "https://en.wikipedia.org/wiki/Larapinta_Trail"
+ },
+ {
+  "name": "Camino Portugués from Porto",
+  "km": 260,
+  "where": "Portugal–Spain",
+  "emoji": "🐚",
+  "blurb": "Porto to Santiago de Compostela (approx.)",
+  "source": "https://en.wikipedia.org/wiki/Portuguese_Way"
+ },
+ {
+  "name": "Thames Path",
+  "km": 298,
+  "where": "England",
+  "emoji": "🦢",
+  "blurb": "185 miles from the river's source to the Thames Barrier",
+  "source": "https://en.wikipedia.org/wiki/Thames_Path"
+ },
+ {
+  "name": "Wainwright's Coast to Coast",
+  "km": 306,
+  "where": "England",
+  "emoji": "🌄",
+  "blurb": "St Bees to Robin Hood's Bay, nominally 190 miles",
+  "source": "https://en.wikipedia.org/wiki/Coast_to_Coast_Walk"
+ },
+ {
+  "name": "John Muir Trail",
+  "km": 340,
+  "where": "California, USA",
+  "emoji": "🌲",
+  "blurb": "Yosemite Valley to the summit of Mount Whitney",
+  "source": "https://en.wikipedia.org/wiki/John_Muir_Trail"
+ },
+ {
+  "name": "Pennine Way",
+  "km": 431,
+  "where": "England–Scotland",
+  "emoji": "🥾",
+  "blurb": "268 miles, Edale to Kirk Yetholm",
+  "source": "https://en.wikipedia.org/wiki/Pennine_Way"
+ },
+ {
+  "name": "Kungsleden",
+  "km": 467,
+  "where": "Sweden",
+  "emoji": "🦌",
+  "blurb": "The King's Trail, Abisko to Hemavan in Lapland",
+  "source": "https://en.wikipedia.org/wiki/Kungsleden"
+ },
+ {
+  "name": "St Olav's Way",
+  "km": 640,
+  "where": "Norway",
+  "emoji": "⛪",
+  "blurb": "Oslo to Nidaros Cathedral in Trondheim",
+  "source": "https://en.wikipedia.org/wiki/Pilgrim%27s_Route"
+ },
+ {
+  "name": "Lycian Way",
+  "km": 760,
+  "where": "Turkey",
+  "emoji": "🏛️",
+  "blurb": "Fethiye to Antalya; older guides say ~520–540 km",
+  "source": "https://cultureroutesinturkey.com/the-lycian-way/"
+ },
+ {
+  "name": "Camino Francés",
+  "km": 780,
+  "where": "Spain",
+  "emoji": "🐚",
+  "blurb": "Over the Pyrenees to Santiago de Compostela",
+  "source": "https://en.wikipedia.org/wiki/French_Way"
+ },
+ {
+  "name": "South West Coast Path",
+  "km": 1014,
+  "where": "England",
+  "emoji": "🌊",
+  "blurb": "630 miles, Minehead to Poole Harbour",
+  "source": "https://en.wikipedia.org/wiki/South_West_Coast_Path"
+ },
+ {
+  "name": "Shikoku 88-temple pilgrimage",
+  "km": 1200,
+  "where": "Japan",
+  "emoji": "🛕",
+  "blurb": "Loop of 88 temples around Shikoku island",
+  "source": "https://en.wikipedia.org/wiki/Shikoku_Pilgrimage"
+ },
+ {
+  "name": "River Rhine",
+  "km": 1230,
+  "where": "Switzerland to Netherlands",
+  "emoji": "🏞️",
+  "blurb": "Swiss Alps to the North Sea",
+  "source": "https://en.wikipedia.org/wiki/Rhine"
+ },
+ {
+  "name": "Land's End to John o' Groats",
+  "km": 1407,
+  "where": "Great Britain",
+  "emoji": "🇬🇧",
+  "blurb": "Traditional road distance, 874 miles",
+  "source": "https://en.wikipedia.org/wiki/Land%27s_End_to_John_o%27_Groats"
+ },
+ {
+  "name": "Via Francigena",
+  "km": 1900,
+  "where": "England to Italy",
+  "emoji": "🇮🇹",
+  "blurb": "Canterbury to Rome pilgrim route",
+  "source": "https://pilgrimstorome.org.uk/planning/frequently-asked-questions/"
+ },
+ {
+  "name": "River Danube",
+  "km": 2850,
+  "where": "Germany to Romania",
+  "emoji": "🇪🇺",
+  "blurb": "Black Forest to the Black Sea through 10 countries",
+  "source": "https://en.wikipedia.org/wiki/Danube"
+ },
+ {
+  "name": "Te Araroa",
+  "km": 3000,
+  "where": "New Zealand",
+  "emoji": "🇳🇿",
+  "blurb": "Cape Reinga to Bluff, the length of New Zealand",
+  "source": "https://en.wikipedia.org/wiki/Te_Araroa"
+ },
+ {
+  "name": "Appalachian Trail",
+  "km": 3536.4,
+  "where": "Eastern USA",
+  "emoji": "🌳",
+  "blurb": "2,197.4 miles, Springer Mountain to Katahdin (2024)",
+  "source": "https://en.wikipedia.org/wiki/Appalachian_Trail"
+ },
+ {
+  "name": "Route 66",
+  "km": 3940,
+  "where": "USA",
+  "emoji": "🛣️",
+  "blurb": "2,448 miles, Chicago to Santa Monica",
+  "source": "https://en.wikipedia.org/wiki/U.S._Route_66"
+ },
+ {
+  "name": "Pacific Crest Trail",
+  "km": 4270,
+  "where": "Western USA",
+  "emoji": "🏜️",
+  "blurb": "2,653 miles, Mexico to Canada",
+  "source": "https://en.wikipedia.org/wiki/Pacific_Crest_Trail"
+ },
+ {
+  "name": "Continental Divide Trail",
+  "km": 4873,
+  "where": "USA",
+  "emoji": "⛰️",
+  "blurb": "3,028 miles along the Rockies, Mexico to Canada",
+  "source": "https://en.wikipedia.org/wiki/Continental_Divide_Trail"
+ },
+ {
+  "name": "Silk Road",
+  "km": 6400,
+  "where": "China to the Mediterranean",
+  "emoji": "🐫",
+  "blurb": "Overland trade network spanning over 6,400 km",
+  "source": "https://en.wikipedia.org/wiki/Silk_Road"
+ },
+ {
+  "name": "River Nile",
+  "km": 6650,
+  "where": "Africa",
+  "emoji": "🐊",
+  "blurb": "Classic figure; a 2009 study measured 7,088 km",
+  "source": "https://www.britannica.com/place/Nile-River"
+ },
+ {
+  "name": "Ming Great Wall",
+  "km": 8850,
+  "where": "China",
+  "emoji": "🧱",
+  "blurb": "Ming-dynasty wall, trenches and natural barriers",
+  "source": "https://en.wikipedia.org/wiki/Great_Wall_of_China"
+ },
+ {
+  "name": "Trans-Siberian Railway",
+  "km": 9289,
+  "where": "Russia",
+  "emoji": "🚂",
+  "blurb": "Moscow to Vladivostok across eight time zones",
+  "source": "https://en.wikipedia.org/wiki/Trans-Siberian_Railway"
+ },
+ {
+  "name": "Around the Moon",
+  "km": 10921,
+  "where": "The Moon",
+  "emoji": "🌕",
+  "blurb": "Equatorial circumference of the Moon",
+  "source": "https://en.wikipedia.org/wiki/Moon"
+ },
+ {
+  "name": "Great Wall, all sections",
+  "km": 21196.2,
+  "where": "China",
+  "emoji": "🐉",
+  "blurb": "Every wall built across all dynasties (2012 survey)",
+  "source": "https://en.wikipedia.org/wiki/Great_Wall_of_China"
+ },
+ {
+  "name": "Earth's equator",
+  "km": 40075,
+  "where": "Planet Earth",
+  "emoji": "🌍",
+  "blurb": "Once around the planet at the equator",
+  "source": "https://en.wikipedia.org/wiki/Equator"
+ }
+]
