@@ -59,12 +59,50 @@ def radio():
     return _radio_locks.setdefault(id(loop), asyncio.Lock())
 
 
+async def _cancel_pending(client, device) -> None:
+    """Undo a connect that timed out.
+
+    A timed-out connect is NOT a no-op. By the time our ceiling fires, BlueZ has
+    already handed LE Create Connection to the controller, and cancelling the
+    Python coroutine does not cancel that. The attempt stays parked in the kernel
+    as BT_CONNECT2 with a junk handle.
+
+    This matters far beyond us: a controller allows only ONE outstanding LE
+    connection attempt. An orphan holds that single slot forever, so every other
+    LE device on the adapter becomes unreachable -- it can advertise all it likes
+    and nothing is able to answer. On 2026-12-23 that was traced as the real cause
+    of the MX Master 3S going dead for days: the strap is not worn most of the
+    time, this connect hung, and the mouse could never be accepted again. A
+    bluetoothd restart does not help, because the orphan lives in the kernel.
+
+    Best effort, and deliberately loud when it fails: cancelling promptly is not
+    proven to always work (a disconnect issued hours later did not clear one), so
+    if the link is still there we say so rather than assume it went away.
+    """
+    with contextlib.suppress(Exception):
+        await asyncio.wait_for(client.disconnect(), 10)
+    addr = str(getattr(device, "address", device))
+    with contextlib.suppress(Exception):
+        await _btctl("disconnect", addr)
+    with contextlib.suppress(Exception):
+        if addr.lower() in (await _btctl("devices", "Connected")).lower():
+            log.error("orphaned LE connect to %s survived cleanup -- it holds the adapter's "
+                      "only LE connect slot, so other Bluetooth devices cannot reconnect "
+                      "until the adapter is power-cycled (bluetoothctl power off / on)", addr)
+
+
 @contextlib.asynccontextmanager
 async def connected(device, **kw):
     client = BleakClient(device, **kw)
     async with radio():
         # hard ceiling: after a laptop sleep, BlueZ calls can hang without ever erroring
-        await ceiling(client.connect(), kw.get("timeout", 20.0) + 15)
+        try:
+            await ceiling(client.connect(), kw.get("timeout", 20.0) + 15)
+        except BaseException:
+            # Must run inside the radio lock and before the exception escapes:
+            # leaving the attempt parked blocks every LE device on this adapter.
+            await _cancel_pending(client, device)
+            raise
     try:
         yield client
     finally:
